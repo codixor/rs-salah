@@ -10,3 +10,6 @@
   twilight.
 - Qibla bearing and distance; current/next prayer and multi-day schedules.
 - Examples `today` and `qibla`; release workflow for crates.io.
+- High-latitude rules never put Isha before Maghrib (held at Maghrib).
+- Midnight and the last third run to the next Fajr as shown (with its minute
+  adjustment); `MidnightMode::SunsetToSunrise` runs to the next sunrise.

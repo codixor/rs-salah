@@ -70,12 +70,19 @@ impl Adjustments {
 /// its sunrise, and Isha to the first part of the night that starts at its
 /// sunset (each night measured from sunset to the next sunrise). A time
 /// replaced by a rule reports [`TimeStatus::Adjusted`](crate::TimeStatus).
+///
+/// A rule never puts Isha before Maghrib: when the portion ends before
+/// Maghrib (a Maghrib angle or a negative Isha adjustment in a short
+/// night), Isha is held at Maghrib as shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum HighLatitudeRule {
     /// No correction.
     None,
-    /// Fajr and Isha bounded by half the night.
+    /// Fajr and Isha bounded by half the night. Midnight and the last
+    /// third are measured to the corrected Fajr, which is itself the middle
+    /// of the night, so on days this rule adjusts they come before Isha.
+    /// That is inherent to the rule and not corrected.
     MiddleOfNight,
     /// Fajr and Isha bounded by one seventh of the night.
     SeventhOfNight,
@@ -85,11 +92,12 @@ pub enum HighLatitudeRule {
     /// No correction, then one seventh only where it is needed: Fajr when
     /// it is missing or falls in the first half of its night, Isha when it
     /// is missing or not before the middle of the uncorrected night (sunset
-    /// to the next Fajr before any correction; an Isha angle with no such
-    /// Fajr counts as past it). Both judgements use uncorrected times only,
-    /// so each prayer switches once into the portion and once back per
-    /// season. Replaced times report `Adjusted(SeventhOfNight)`. Midnight
-    /// and the last third still run from sunset to the corrected next Fajr.
+    /// to the next Fajr before any correction, with its minute adjustment;
+    /// an Isha angle with no such Fajr counts as past it). Both judgements
+    /// use uncorrected times only, so each prayer switches once into the
+    /// portion and once back per season. Replaced times report
+    /// `Adjusted(SeventhOfNight)`. Midnight and the last third still run
+    /// from sunset to the corrected next Fajr as shown.
     Automatic,
 }
 

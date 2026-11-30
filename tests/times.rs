@@ -4,8 +4,8 @@ use jiff::civil::{Date, date};
 use jiff::tz::{Offset, TimeZone};
 use proptest::prelude::*;
 use rs_salah::{
-    Coordinates, Error, HighLatitudeRule, Madhab, Method, Params, Prayer, PrayerTimes, Reason,
-    Rounding, TimeStatus,
+    Adjustments, Coordinates, Error, HighLatitudeRule, Madhab, Method, MidnightMode, Params,
+    Prayer, PrayerTimes, Reason, Rounding, TimeStatus,
 };
 
 fn tz(name: &str) -> TimeZone {
@@ -41,7 +41,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(400))]
     #[test]
     fn order_invariant(
-        lat in -55.0f64..=55.0,
+        lat in -70.0f64..=70.0,
         lon in -180.0f64..180.0,
         // 1900-01-01 ..= 2200-12-30, so the next day is supported too.
         day in 0i32..109_572,
@@ -53,11 +53,25 @@ proptest! {
         let mut params = Params::new(Method::ALL[method]);
         params.rounding = Rounding::None;
         if hanafi { params.madhab = Madhab::Hanafi; }
+        // Above 55°, next to polar day or night, a method's minute
+        // adjustments alone can swap neighbours (Dhuhr +5 past an Asr 3 min
+        // after transit, sunrise −7 before a Fajr 3 min before sunrise), so
+        // they are left out there; `maghrib_not_after_isha` keeps them. Isha
+        // can also pass Midnight there when the rule cannot bound it (an Isha
+        // interval, or Isha held at a Maghrib angle), so that pair is only
+        // checked up to 55°.
+        let high = lat.abs() > 55.0;
+        if high { params.method.adjustments = Adjustments::ZERO; }
         let t = times(d, lat, lon, &zone, &params);
         let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
         if let Some(v) = all {
             for (i, w) in v.windows(2).enumerate() {
-                if ORDER[i] == Prayer::Sunset {
+                if high && ORDER[i] == Prayer::Isha {
+                    continue;
+                }
+                // Sunset ≤ Maghrib, and Maghrib ≤ Isha (a high-latitude rule
+                // can hold Isha at Maghrib).
+                if matches!(ORDER[i], Prayer::Sunset | Prayer::Maghrib) {
                     prop_assert!(w[0] <= w[1], "{:?} {:?}", ORDER[i], v);
                 } else {
                     prop_assert!(w[0] < w[1], "{:?} {:?}", ORDER[i], v);
@@ -300,4 +314,58 @@ fn polar_statuses_are_reasons() {
         TimeStatus::Unavailable(Reason::SunNeverRises)
     );
     assert_eq!(winter.get(Prayer::Sunrise), None);
+}
+
+/// Midnight and the last third divide the night from sunset to the next Fajr
+/// as shown, including Fajr's minute adjustment (london: −30 min).
+#[test]
+fn midnight_uses_shown_fajr() {
+    let zone = tz("Europe/London");
+    let d = date(2026, 12, 1);
+    for method in [Method::London, Method::Eindhoven, Method::Mwl] {
+        let mut params = Params::new(method);
+        params.rounding = Rounding::None;
+        for extra in [0, 7] {
+            params.extra.fajr = extra;
+            let t = times(d, 51.5074, -0.1278, &zone, &params);
+            let next = times(d.tomorrow().unwrap(), 51.5074, -0.1278, &zone, &params);
+            let sunset = secs(t.get(Prayer::Sunset).unwrap());
+            let night = secs(next.get(Prayer::Fajr).unwrap()) - sunset;
+            let midnight = secs(t.get(Prayer::Midnight).unwrap());
+            let last = secs(t.get(Prayer::LastThird).unwrap());
+            assert!(
+                (midnight - (sunset + night / 2)).abs() <= 1,
+                "{method:?} {extra}"
+            );
+            assert!(
+                (last - (sunset + night * 2 / 3)).abs() <= 1,
+                "{method:?} {extra}"
+            );
+        }
+    }
+}
+
+/// `MidnightMode::SunsetToSunrise` divides the night from sunset to the next
+/// sunrise; `Standard` from sunset to the next Fajr.
+#[test]
+fn midnight_modes() {
+    let zone = tz("Asia/Tehran");
+    let d = date(2026, 3, 1);
+    let (lat, lon) = (35.6892, 51.389);
+    let mut params = Params::new(Method::Tehran);
+    params.rounding = Rounding::None;
+    assert_eq!(params.method.midnight, MidnightMode::Standard);
+    assert_eq!(Method::Jafari.params().midnight, MidnightMode::Standard);
+    params.method.midnight = MidnightMode::SunsetToSunrise;
+    let t = times(d, lat, lon, &zone, &params);
+    let next = times(d.tomorrow().unwrap(), lat, lon, &zone, &params);
+    let sunset = secs(t.get(Prayer::Sunset).unwrap());
+    let night = secs(next.get(Prayer::Sunrise).unwrap()) - sunset;
+    let midnight = secs(t.get(Prayer::Midnight).unwrap());
+    let last = secs(t.get(Prayer::LastThird).unwrap());
+    assert!((midnight - (sunset + night / 2)).abs() <= 1, "{midnight}");
+    assert!((last - (sunset + night * 2 / 3)).abs() <= 1, "{last}");
+    params.method.midnight = MidnightMode::Standard;
+    let standard = times(d, lat, lon, &zone, &params);
+    assert!(standard.get(Prayer::Midnight).unwrap() < t.get(Prayer::Midnight).unwrap());
 }

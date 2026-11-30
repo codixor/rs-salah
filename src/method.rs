@@ -32,13 +32,18 @@ pub enum MaghribRule {
 }
 
 /// How the night is measured for Midnight and the last third.
+///
+/// The end of the night is the next Fajr or sunrise as shown, including its
+/// minute adjustment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum MidnightMode {
-    /// From sunset to the next Fajr.
+    /// From sunset to the next Fajr. Every method uses it, including
+    /// [`Method::Tehran`] and [`Method::Jafari`]: the University of Tehran's
+    /// timetables put midnight halfway from sunset to the next Fajr.
     Standard,
-    /// Ja'fari midnight; until Task 7's sourced rule lands it behaves as `Standard`.
-    Jafari,
+    /// From sunset to the next sunrise.
+    SunsetToSunrise,
 }
 
 /// The parameters a method defines.
@@ -330,14 +335,12 @@ impl Method {
                 fajr_angle: 17.7,
                 isha: IshaRule::Angle(14.0),
                 maghrib: MaghribRule::Angle(4.5),
-                midnight: MidnightMode::Jafari,
                 ..BASE
             },
             Method::Jafari => MethodParams {
                 fajr_angle: 16.0,
                 isha: IshaRule::Angle(14.0),
                 maghrib: MaghribRule::Angle(4.0),
-                midnight: MidnightMode::Jafari,
                 ..BASE
             },
             Method::Tunisia => MethodParams {

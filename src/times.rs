@@ -6,7 +6,7 @@ use jiff::{Span, Timestamp, ZonedDateTime};
 
 use crate::astro::events::{SolarDay, standard_horizon_deg};
 use crate::high_latitude::{self, Night};
-use crate::method::{IshaRule, MaghribRule, MethodParams};
+use crate::method::{IshaRule, MaghribRule, MethodParams, MidnightMode};
 use crate::moonsighting::{self, Twilight};
 use crate::params::{Adjustments, HighLatitudeRule, Params, PolarRule, Rounding};
 use crate::{Coordinates, Error};
@@ -29,9 +29,10 @@ pub enum Prayer {
     Maghrib,
     /// The start of Isha.
     Isha,
-    /// The middle of the night (sunset to the next Fajr).
+    /// The middle of the night: from sunset to the next Fajr, or to the next
+    /// sunrise, as [`MidnightMode`] sets.
     Midnight,
-    /// The start of the last third of the night.
+    /// The start of the last third of that night.
     LastThird,
 }
 
@@ -376,34 +377,49 @@ impl SolarDays {
             MaghribRule::Interval(minutes) => h.sunset.map(|t| t + f64::from(minutes) * 60.0),
             MaghribRule::Sunset => h.sunset,
         };
+        let adjust = total_adjustments(&m.adjustments, &params.extra);
+        let minutes = |p: Prayer| f64::from(adjust[p as usize]) * 60.0;
         let fajr = self.fajr(params, &h, Which::Today);
         let next_fajr_raw = self.fajr_raw(params, &h, Which::Tomorrow);
         let next_fajr = self.corrected_fajr(params, &h, Which::Tomorrow, next_fajr_raw);
         // The night for Midnight and the last third runs from sunset to the
-        // next Fajr, after any high-latitude correction of that Fajr.
-        // `MidnightMode::Jafari` is the same night: the University of
-        // Tehran's timetables put midnight halfway from sunset to next Fajr.
-        let night = h.sunset.and_then(|s| next_fajr.0.map(|f| (s, f - s)));
+        // next Fajr (after any high-latitude correction) or the next sunrise,
+        // as shown: with its minute adjustment.
+        let night_end = match m.midnight {
+            MidnightMode::Standard => next_fajr.0.map(|f| f + minutes(Prayer::Fajr)),
+            MidnightMode::SunsetToSunrise => h
+                .coming_night()
+                .map(|n| n.sunrise + minutes(Prayer::Sunrise)),
+        };
+        let night = h.sunset.and_then(|s| night_end.map(|f| (s, f - s)));
         let midnight = night.map(|(s, len)| s + len / 2.0);
         let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
         // `Automatic` judges Isha against the middle of the raw night, from
-        // sunset to the next Fajr before any correction, so the judgement
-        // does not move when that Fajr itself switches to a portion. Without
-        // a raw next Fajr, an Isha interval falls back to the published
-        // Midnight; an Isha angle is then past the raw middle (see
+        // sunset to the next Fajr before any high-latitude correction (with
+        // its minute adjustment, as Midnight), so the judgement does not move
+        // when that Fajr itself switches to a portion. Without a raw next
+        // Fajr, an Isha interval falls back to the published Midnight; an
+        // Isha angle is then past the raw middle (see
         // `high_latitude::isha`). Isha is shown with its minute adjustment,
         // so the shown time is judged.
-        let raw_middle = h
-            .sunset
-            .and_then(|s| next_fajr_raw.0.map(|f| s + (f - s) / 2.0));
+        let raw_middle = h.sunset.and_then(|s| {
+            next_fajr_raw
+                .0
+                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
+        });
         let judge = match (raw_middle, m.isha) {
             (Ok(t), _) => Ok(t),
             (Err(_), IshaRule::Interval { .. }) => midnight,
             (Err(e), IshaRule::Angle(_)) => Err(e),
         };
-        let isha_minutes = total_adjustments(&m.adjustments, &params.extra)[Prayer::Isha as usize];
+        let isha_minutes = adjust[Prayer::Isha as usize];
         let isha_limit = judge.map(|t| t - f64::from(isha_minutes) * 60.0);
         let isha = self.isha(params, &h, maghrib, isha_limit);
+        let isha = not_before_maghrib(
+            isha,
+            maghrib,
+            adjust[Prayer::Maghrib as usize] - isha_minutes,
+        );
         [
             fajr,
             computed(h.sunrise),
@@ -494,6 +510,19 @@ impl SolarDays {
     /// The day after `self.date` (the same date if out of range).
     fn next_date(&self) -> Date {
         self.date.tomorrow().unwrap_or(self.date)
+    }
+}
+
+/// `isha`, moved to Maghrib when a high-latitude rule put it earlier, so the
+/// shown Isha is never before the shown Maghrib. `gap_minutes` is Maghrib's
+/// minute adjustment less Isha's.
+fn not_before_maghrib(isha: Timed, maghrib: Event, gap_minutes: i32) -> Timed {
+    match (isha, maghrib) {
+        ((Ok(t), status @ TimeStatus::Adjusted(_)), Ok(m)) => {
+            let floor = m + f64::from(gap_minutes) * 60.0;
+            (Ok(t.max(floor)), status)
+        }
+        _ => isha,
     }
 }
 

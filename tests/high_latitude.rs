@@ -385,3 +385,76 @@ fn automatic_switches_once_per_season_edge() {
         }
     }
 }
+
+/// A high-latitude rule never puts Isha before Maghrib as shown. Maghrib-angle
+/// methods (tehran 4.5°, jafari 4°) at Oslo in June: the first seventh of a
+/// short night ends before the Sun is 4.5° down.
+#[test]
+fn isha_never_before_maghrib() {
+    let zone = tz("Europe/Oslo");
+    let d = date(2026, 6, 1);
+    let rules = [
+        HighLatitudeRule::Automatic,
+        HighLatitudeRule::SeventhOfNight,
+        HighLatitudeRule::TwilightAngle,
+        HighLatitudeRule::MiddleOfNight,
+    ];
+    let mut clamped = 0;
+    for method in [Method::Tehran, Method::Jafari] {
+        for rule in rules {
+            let mut params = exact(method);
+            params.method.high_latitude = rule;
+            let t = times(d, 59.9139, 10.7522, &zone, &params);
+            let maghrib = secs(t.get(Prayer::Maghrib).unwrap());
+            let isha = secs(t.get(Prayer::Isha).unwrap());
+            assert!(isha >= maghrib, "{method:?} {rule:?}: {isha} < {maghrib}");
+            if isha == maghrib {
+                clamped += 1;
+                assert!(matches!(t.status(Prayer::Isha), TimeStatus::Adjusted(_)));
+            }
+        }
+    }
+    assert!(clamped > 0, "the case no longer needs the clamp");
+    // With minute adjustments: mississauga's Isha −8 min at Tromsø in spring.
+    let t = times(
+        date(2026, 5, 1),
+        69.6492,
+        18.9553,
+        &zone,
+        &exact(Method::Mississauga),
+    );
+    let maghrib = secs(t.get(Prayer::Maghrib).unwrap());
+    let isha = secs(t.get(Prayer::Isha).unwrap());
+    assert!(isha >= maghrib, "mississauga: {isha} < {maghrib}");
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(600))]
+    /// Isha is never before Maghrib, for every method and high-latitude
+    /// rule, up to 70° from the equator.
+    #[test]
+    fn maghrib_not_after_isha(
+        lat in -70.0f64..=70.0,
+        lon in -180.0f64..180.0,
+        day in 0i32..109_572,
+        method in 0usize..Method::ALL.len(),
+        rule in 0usize..5,
+    ) {
+        let d = date(1900, 1, 1).checked_add(jiff::Span::new().days(day)).unwrap();
+        let zone = TimeZone::fixed(
+            jiff::tz::Offset::from_seconds((lon / 15.0).round() as i32 * 3600).unwrap(),
+        );
+        let mut params = exact(Method::ALL[method]);
+        params.method.high_latitude = [
+            HighLatitudeRule::None,
+            HighLatitudeRule::MiddleOfNight,
+            HighLatitudeRule::SeventhOfNight,
+            HighLatitudeRule::TwilightAngle,
+            HighLatitudeRule::Automatic,
+        ][rule];
+        let t = times(d, lat, lon, &zone, &params);
+        if let (Some(m), Some(i)) = (t.get(Prayer::Maghrib), t.get(Prayer::Isha)) {
+            proptest::prop_assert!(secs(m) <= secs(i), "{} {} {:?}", secs(m), secs(i), t.status(Prayer::Isha));
+        }
+    }
+}
