@@ -1,0 +1,174 @@
+{
+  "days": [
+    {
+      "asr": 877,
+      "date": "2026-01-01",
+      "fajr": 647,
+      "isha": 79,
+      "maghrib": 79
+    },
+    {
+      "asr": 829,
+      "date": "2026-01-15",
+      "fajr": 771,
+      "isha": 32,
+      "maghrib": 32
+    },
+    {
+      "asr": 931,
+      "date": "2026-02-01",
+      "fajr": 223,
+      "isha": 153,
+      "maghrib": 153
+    },
+    {
+      "asr": 997,
+      "date": "2026-02-15",
+      "fajr": 287,
+      "isha": 147,
+      "maghrib": 147
+    },
+    {
+      "asr": 966,
+      "date": "2026-03-01",
+      "fajr": 196,
+      "isha": 31,
+      "maghrib": 31
+    },
+    {
+      "asr": 816,
+      "date": "2026-03-15",
+      "fajr": 204,
+      "isha": 38,
+      "maghrib": 38
+    },
+    {
+      "asr": 495,
+      "date": "2026-04-01",
+      "fajr": 83,
+      "isha": -3,
+      "maghrib": -3
+    },
+    {
+      "asr": 151,
+      "date": "2026-04-15",
+      "fajr": -79,
+      "isha": -46,
+      "maghrib": -46
+    },
+    {
+      "asr": -292,
+      "date": "2026-05-01",
+      "fajr": -123,
+      "isha": -90,
+      "maghrib": -90
+    },
+    {
+      "asr": -644,
+      "date": "2026-05-15",
+      "fajr": -204,
+      "isha": -90,
+      "maghrib": -90
+    },
+    {
+      "asr": -953,
+      "date": "2026-06-01",
+      "fajr": -464,
+      "isha": -48,
+      "maghrib": -48
+    },
+    {
+      "asr": -1068,
+      "date": "2026-06-15",
+      "fajr": -594,
+      "isha": -13,
+      "maghrib": -13
+    },
+    {
+      "asr": -1435,
+      "date": "2026-07-01",
+      "fajr": -565,
+      "isha": -111,
+      "maghrib": -111
+    },
+    {
+      "asr": -1262,
+      "date": "2026-07-15",
+      "fajr": -472,
+      "isha": -75,
+      "maghrib": -75
+    },
+    {
+      "asr": -835,
+      "date": "2026-08-01",
+      "fajr": -275,
+      "isha": -26,
+      "maghrib": -26
+    },
+    {
+      "asr": -311,
+      "date": "2026-08-15",
+      "fajr": -95,
+      "isha": 144,
+      "maghrib": 144
+    },
+    {
+      "asr": -91,
+      "date": "2026-09-01",
+      "fajr": 58,
+      "isha": -99,
+      "maghrib": -99
+    },
+    {
+      "asr": 15,
+      "date": "2026-09-15",
+      "fajr": 217,
+      "isha": -89,
+      "maghrib": -89
+    },
+    {
+      "asr": -8,
+      "date": "2026-10-01",
+      "fajr": 248,
+      "isha": -111,
+      "maghrib": -111
+    },
+    {
+      "asr": 190,
+      "date": "2026-10-15",
+      "fajr": 194,
+      "isha": -52,
+      "maghrib": -52
+    },
+    {
+      "asr": 230,
+      "date": "2026-11-01",
+      "fajr": 138,
+      "isha": -106,
+      "maghrib": -106
+    },
+    {
+      "asr": 249,
+      "date": "2026-11-15",
+      "fajr": 103,
+      "isha": -120,
+      "maghrib": -120
+    },
+    {
+      "asr": 268,
+      "date": "2026-12-01",
+      "fajr": 83,
+      "isha": -171,
+      "maghrib": -171
+    },
+    {
+      "asr": 538,
+      "date": "2026-12-15",
+      "fajr": 305,
+      "isha": -80,
+      "maghrib": -80
+    }
+  ],
+  "id": "tajikistan",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

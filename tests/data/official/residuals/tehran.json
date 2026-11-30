@@ -1,0 +1,222 @@
+{
+  "days": [
+    {
+      "date": "2026-03-21",
+      "dhuhr": -29,
+      "fajr": 8,
+      "maghrib": -13,
+      "midnight": 9,
+      "sunrise": -4,
+      "sunset": -18
+    },
+    {
+      "date": "2026-04-04",
+      "dhuhr": 20,
+      "fajr": 13,
+      "maghrib": -24,
+      "midnight": -2,
+      "sunrise": -2,
+      "sunset": 18
+    },
+    {
+      "date": "2026-04-21",
+      "dhuhr": 3,
+      "fajr": 25,
+      "maghrib": 18,
+      "midnight": -21,
+      "sunrise": 17,
+      "sunset": 25
+    },
+    {
+      "date": "2026-05-05",
+      "dhuhr": 2,
+      "fajr": -1,
+      "maghrib": -17,
+      "midnight": 24,
+      "sunrise": 26,
+      "sunset": 10
+    },
+    {
+      "date": "2026-05-22",
+      "dhuhr": 0,
+      "fajr": 1,
+      "maghrib": 15,
+      "midnight": 27,
+      "sunrise": -26,
+      "sunset": -10
+    },
+    {
+      "date": "2026-06-05",
+      "dhuhr": -10,
+      "fajr": 0,
+      "maghrib": 7,
+      "midnight": 22,
+      "sunrise": -16,
+      "sunset": 9
+    },
+    {
+      "date": "2026-06-22",
+      "dhuhr": 20,
+      "fajr": 11,
+      "maghrib": -5,
+      "midnight": 5,
+      "sunrise": -3,
+      "sunset": -18
+    },
+    {
+      "date": "2026-07-06",
+      "dhuhr": 6,
+      "fajr": 14,
+      "maghrib": -27,
+      "midnight": -13,
+      "sunrise": 25,
+      "sunset": -25
+    },
+    {
+      "date": "2026-07-23",
+      "dhuhr": -9,
+      "fajr": 5,
+      "maghrib": 13,
+      "midnight": 4,
+      "sunrise": 20,
+      "sunset": -3
+    },
+    {
+      "date": "2026-08-06",
+      "dhuhr": 15,
+      "fajr": -15,
+      "maghrib": -27,
+      "midnight": -4,
+      "sunrise": 0,
+      "sunset": 0
+    },
+    {
+      "date": "2026-08-23",
+      "dhuhr": 0,
+      "fajr": -27,
+      "maghrib": -5,
+      "midnight": 23,
+      "sunrise": 17,
+      "sunset": 9
+    },
+    {
+      "date": "2026-09-06",
+      "dhuhr": -16,
+      "fajr": -22,
+      "maghrib": 14,
+      "midnight": -15,
+      "sunrise": -3,
+      "sunset": -5
+    },
+    {
+      "date": "2026-09-23",
+      "dhuhr": -16,
+      "fajr": -4,
+      "maghrib": 8,
+      "midnight": -4,
+      "sunrise": -11,
+      "sunset": 5
+    },
+    {
+      "date": "2026-10-07",
+      "dhuhr": 11,
+      "fajr": -24,
+      "maghrib": 3,
+      "midnight": -19,
+      "sunrise": -7,
+      "sunset": -4
+    },
+    {
+      "date": "2026-10-23",
+      "dhuhr": -20,
+      "fajr": -17,
+      "maghrib": -23,
+      "midnight": -9,
+      "sunrise": -18,
+      "sunset": 8
+    },
+    {
+      "date": "2026-11-06",
+      "dhuhr": -4,
+      "fajr": 29,
+      "maghrib": 27,
+      "midnight": 24,
+      "sunrise": 0,
+      "sunset": 28
+    },
+    {
+      "date": "2026-11-22",
+      "dhuhr": 24,
+      "fajr": 8,
+      "maghrib": 17,
+      "midnight": -12,
+      "sunrise": -9,
+      "sunset": -21
+    },
+    {
+      "date": "2026-12-06",
+      "dhuhr": 16,
+      "fajr": 23,
+      "maghrib": -16,
+      "midnight": -7,
+      "sunrise": -15,
+      "sunset": -22
+    },
+    {
+      "date": "2026-12-22",
+      "dhuhr": -11,
+      "fajr": -29,
+      "maghrib": 19,
+      "midnight": 0,
+      "sunrise": -23,
+      "sunset": 0
+    },
+    {
+      "date": "2027-01-05",
+      "dhuhr": -27,
+      "fajr": 8,
+      "maghrib": -11,
+      "midnight": -2,
+      "sunrise": -25,
+      "sunset": -19
+    },
+    {
+      "date": "2027-01-21",
+      "dhuhr": -29,
+      "fajr": -6,
+      "maghrib": 27,
+      "midnight": -17,
+      "sunrise": 28,
+      "sunset": -8
+    },
+    {
+      "date": "2027-02-04",
+      "dhuhr": 10,
+      "fajr": -14,
+      "maghrib": 26,
+      "midnight": 14,
+      "sunrise": 21,
+      "sunset": 25
+    },
+    {
+      "date": "2027-02-20",
+      "dhuhr": 3,
+      "fajr": 16,
+      "maghrib": -2,
+      "midnight": -9,
+      "sunrise": 4,
+      "sunset": -28
+    },
+    {
+      "date": "2027-03-06",
+      "dhuhr": -22,
+      "fajr": 7,
+      "maghrib": -19,
+      "midnight": -21,
+      "sunrise": 17,
+      "sunset": -27
+    }
+  ],
+  "id": "tehran",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

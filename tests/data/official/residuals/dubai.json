@@ -1,0 +1,222 @@
+{
+  "days": [
+    {
+      "asr": -9,
+      "date": "2026-01-01",
+      "dhuhr": 25,
+      "fajr": -4,
+      "isha": -2,
+      "maghrib": -26,
+      "sunrise": 21
+    },
+    {
+      "asr": 11,
+      "date": "2026-01-15",
+      "dhuhr": 17,
+      "fajr": -11,
+      "isha": -6,
+      "maghrib": -24,
+      "sunrise": 7
+    },
+    {
+      "asr": -3,
+      "date": "2026-02-01",
+      "dhuhr": 27,
+      "fajr": 30,
+      "isha": -19,
+      "maghrib": -42,
+      "sunrise": -7
+    },
+    {
+      "asr": -20,
+      "date": "2026-02-15",
+      "dhuhr": 1,
+      "fajr": 41,
+      "isha": -19,
+      "maghrib": -15,
+      "sunrise": -24
+    },
+    {
+      "asr": -21,
+      "date": "2026-03-01",
+      "dhuhr": 15,
+      "fajr": 2,
+      "isha": -8,
+      "maghrib": -10,
+      "sunrise": 1
+    },
+    {
+      "asr": -6,
+      "date": "2026-03-15",
+      "dhuhr": -8,
+      "fajr": 30,
+      "isha": -19,
+      "maghrib": -15,
+      "sunrise": -39
+    },
+    {
+      "asr": 23,
+      "date": "2026-04-01",
+      "dhuhr": -11,
+      "fajr": 48,
+      "isha": 21,
+      "maghrib": -42,
+      "sunrise": -17
+    },
+    {
+      "asr": 29,
+      "date": "2026-04-15",
+      "dhuhr": -1,
+      "fajr": 1,
+      "isha": 31,
+      "maghrib": -27,
+      "sunrise": -12
+    },
+    {
+      "asr": 38,
+      "date": "2026-05-01",
+      "dhuhr": 2,
+      "fajr": 22,
+      "isha": 16,
+      "maghrib": -45,
+      "sunrise": -50
+    },
+    {
+      "asr": 53,
+      "date": "2026-05-15",
+      "dhuhr": 17,
+      "fajr": -26,
+      "isha": 29,
+      "maghrib": -32,
+      "sunrise": -38
+    },
+    {
+      "asr": 41,
+      "date": "2026-06-01",
+      "dhuhr": 45,
+      "fajr": -18,
+      "isha": 8,
+      "maghrib": -3,
+      "sunrise": -16
+    },
+    {
+      "asr": 0,
+      "date": "2026-06-15",
+      "dhuhr": 25,
+      "fajr": -3,
+      "isha": 59,
+      "maghrib": -35,
+      "sunrise": -32
+    },
+    {
+      "asr": 37,
+      "date": "2026-07-01",
+      "dhuhr": -12,
+      "fajr": -2,
+      "isha": 27,
+      "maghrib": 13,
+      "sunrise": -43
+    },
+    {
+      "asr": 21,
+      "date": "2026-07-15",
+      "dhuhr": -5,
+      "fajr": -31,
+      "isha": 60,
+      "maghrib": -23,
+      "sunrise": -58
+    },
+    {
+      "asr": 24,
+      "date": "2026-08-01",
+      "dhuhr": 17,
+      "fajr": -5,
+      "isha": 10,
+      "maghrib": 11,
+      "sunrise": -54
+    },
+    {
+      "asr": 15,
+      "date": "2026-08-15",
+      "dhuhr": 27,
+      "fajr": 18,
+      "isha": 3,
+      "maghrib": 0,
+      "sunrise": -27
+    },
+    {
+      "asr": 9,
+      "date": "2026-09-01",
+      "dhuhr": -2,
+      "fajr": 17,
+      "isha": 8,
+      "maghrib": 2,
+      "sunrise": -27
+    },
+    {
+      "asr": -9,
+      "date": "2026-09-15",
+      "dhuhr": 11,
+      "fajr": 9,
+      "isha": -18,
+      "maghrib": -49,
+      "sunrise": -12
+    },
+    {
+      "asr": 31,
+      "date": "2026-10-01",
+      "dhuhr": 37,
+      "fajr": 4,
+      "isha": -16,
+      "maghrib": -4,
+      "sunrise": -3
+    },
+    {
+      "asr": -15,
+      "date": "2026-10-15",
+      "dhuhr": 43,
+      "fajr": -1,
+      "isha": 5,
+      "maghrib": -2,
+      "sunrise": -52
+    },
+    {
+      "asr": 25,
+      "date": "2026-11-01",
+      "dhuhr": 30,
+      "fajr": -2,
+      "isha": -17,
+      "maghrib": -44,
+      "sunrise": -34
+    },
+    {
+      "asr": 27,
+      "date": "2026-11-15",
+      "dhuhr": 28,
+      "fajr": 39,
+      "isha": 4,
+      "maghrib": -57,
+      "sunrise": -20
+    },
+    {
+      "asr": 19,
+      "date": "2026-12-01",
+      "dhuhr": -8,
+      "fajr": 26,
+      "isha": 11,
+      "maghrib": -32,
+      "sunrise": 8
+    },
+    {
+      "asr": -12,
+      "date": "2026-12-15",
+      "dhuhr": -2,
+      "fajr": -8,
+      "isha": 0,
+      "maghrib": -35,
+      "sunrise": 27
+    }
+  ],
+  "id": "dubai",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

@@ -21,8 +21,16 @@
 //! (fajr, sunrise, dhuhr, asr, maghrib, isha, sunset, midnight).
 //!
 //! `check` evaluates `Method::from_id(<file id>)` unchanged and prints, per
-//! prayer, the maximum and median |residual| in seconds and a tolerance row
-//! for `tests/methods.rs` (max residual + 30 s, at least 60 s).
+//! prayer, the maximum and median |residual| in seconds.
+//! `golden` writes `tests/data/official/residuals/<id>.json`: for every
+//! published time, rs-salah (unrounded) minus published, in seconds, with the
+//! current method table. `tests/methods.rs` holds every non-`stated` row to
+//! its golden residual ± 30 s. Regenerate after a deliberate change:
+//!
+//! ```text
+//! cargo run --release --example fit_official -- golden $(ls tests/data/official/*.json | grep -v orleans)
+//! cargo run --release --example fit_official -- golden --skip=dhuhr tests/data/official/orleans.json
+//! ```
 //! `fit` starts from the file's method when it exists (MWL otherwise);
 //! `--keep-angles` keeps that method's angles and Isha rule and fits only the
 //! high-latitude rule and the offsets (for `stated` methods); `--maghrib-angle` also searches a Maghrib
@@ -85,7 +93,7 @@ struct Table {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(mode) = args.first() else {
-        eprintln!("usage: fit_official check|fit [--keep-angles] [--maghrib-angle] FILE...");
+        eprintln!("usage: fit_official check|golden|fit [--keep-angles] [--maghrib-angle] FILE...");
         return ExitCode::FAILURE;
     };
     let keep_angles = args.iter().any(|a| a == "--keep-angles");
@@ -108,6 +116,15 @@ fn main() -> ExitCode {
         match mode.as_str() {
             "check" => match Method::from_id(&table.id) {
                 Some(m) => report(&table, &m.params(), "check", per_day),
+                None => println!("{}: no method with this id", table.id),
+            },
+            "golden" => match Method::from_id(&table.id) {
+                Some(m) => {
+                    if let Err(e) = golden(&table, m) {
+                        eprintln!("{}: {e}", table.id);
+                        return ExitCode::FAILURE;
+                    }
+                }
                 None => println!("{}: no method with this id", table.id),
             },
             "fit" => {
@@ -428,6 +445,38 @@ fn fit(table: &Table, start: MethodParams, keep_angles: bool, maghrib_angle: boo
         isha,
     };
     best
+}
+
+/// Writes the golden residuals of `method` on `table`.
+fn golden(table: &Table, method: Method) -> Result<(), String> {
+    let mut params = Params::new(method);
+    params.madhab = table.madhab;
+    params.rounding = Rounding::None;
+    let mut days = Vec::new();
+    for day in &table.days {
+        params.ramadan = day.ramadan;
+        let times = PrayerTimes::compute(day.date, &table.coords, &table.zone, &params)
+            .map_err(|e| format!("{e:?}"))?;
+        let mut row = serde_json::Map::new();
+        row.insert("date".into(), Value::String(day.date.to_string()));
+        for (i, (key, prayer)) in COLUMNS.iter().enumerate() {
+            if let (Some(p), Some(c)) = (day.published[i], times.get(*prayer)) {
+                row.insert((*key).into(), Value::from(c.timestamp().as_second() - p));
+            }
+        }
+        days.push(Value::Object(row));
+    }
+    let doc = serde_json::json!({
+        "id": table.id,
+        "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden",
+        "days": days,
+    });
+    let dir = std::path::Path::new("tests/data/official/residuals");
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())? + "\n";
+    std::fs::write(dir.join(format!("{}.json", table.id)), text).map_err(|e| e.to_string())?;
+    println!("{}: {} days", table.id, table.days.len());
+    Ok(())
 }
 
 fn report(table: &Table, m: &MethodParams, mode: &str, per_day: bool) {

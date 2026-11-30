@@ -81,7 +81,8 @@ pub enum Method {
     Karachi,
     /// Islamic Society of North America (Fiqh Council of North America).
     Isna,
-    /// North America: the Fiqh Council of North America's 15° rule, the same values as [`Method::Isna`].
+    /// North America: the Fiqh Council of North America's 15° rule, the same values
+    /// as [`Method::Isna`].
     NorthAmerica,
     /// Umm al-Qura calendar (KACST), Makkah.
     UmmAlQura,
@@ -107,15 +108,20 @@ pub enum Method {
     Turkey,
     /// Institute of Geophysics, University of Tehran.
     Tehran,
-    /// Shia Ithna-Ashari, Leva Institute, Qum (unverified: no official source reachable).
+    /// Shia Ithna-Ashari, Leva Institute, Qum (unverified: no official source
+    /// reachable).
     Jafari,
-    /// Ministry of Religious Affairs, Tunisia (unverified: no official table reachable).
+    /// Ministry of Religious Affairs, Tunisia (unverified: no official table
+    /// reachable).
     Tunisia,
-    /// Ministry of Religious Affairs and Waqfs, Algeria (unverified: no official source reachable).
+    /// Ministry of Religious Affairs and Waqfs, Algeria (unverified: no official
+    /// source reachable).
     Algeria,
-    /// Ministry of Habous and Islamic Affairs, Morocco (Rabat).
+    /// Ministry of Habous and Islamic Affairs, Morocco (Rabat). Fitted on one
+    /// season only (October and November 2026); the published times are UTC+0.
     Morocco,
-    /// Ministry of Habous and Islamic Affairs, Morocco (Azrou).
+    /// Ministry of Habous and Islamic Affairs, Morocco (Azrou). Fitted on one
+    /// season only (October and November 2026); the published times are UTC+0.
     Azrou,
     /// Sudan (unverified: no official source reachable).
     Sudan,
@@ -127,7 +133,8 @@ pub enum Method {
     Syria,
     /// Iraq (unverified: no official source reachable).
     Iraq,
-    /// Ministry of Awqaf, Islamic Affairs and Holy Places, Jordan.
+    /// Ministry of Awqaf, Islamic Affairs and Holy Places, Jordan. Fitted on one
+    /// season only (2026-11-30 to 12-31).
     Jordan,
     /// Ministry of Endowments and Religious Affairs, Oman.
     Oman,
@@ -139,13 +146,20 @@ pub enum Method {
     Tajikistan,
     /// Maldives (unverified: no official source reachable).
     Maldives,
-    /// Spiritual Administration of Muslims of the Moscow Region (DUMMO).
+    /// Spiritual Administration of Muslims of the Moscow Region (DUMMO): fitted to
+    /// its 2025 timetable (the 2020 statement of 16°/15° differs from it).
     Moscow,
-    /// East London Mosque (London Unified Prayer Timetable).
+    /// East London Mosque (London Unified Prayer Timetable). The fit reproduces
+    /// this city's own table and sits at a search bound (Fajr offset −30 min); the
+    /// angles are not physical, so do not use it elsewhere.
     London,
-    /// Birmingham Central Mosque.
+    /// Birmingham Central Mosque. The fit reproduces this city's own table and sits
+    /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
+    /// not use it elsewhere.
     Birmingham,
-    /// Jaame Masjid, Blackburn.
+    /// Jaame Masjid, Blackburn. The fit reproduces this city's own table and sits
+    /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
+    /// not use it elsewhere.
     Blackburn,
     /// Islamisches Zentrum Aachen (Bilal Moschee).
     Aachen,
@@ -153,7 +167,9 @@ pub enum Method {
     Munchen,
     /// Verein der Muslime in Potsdam (Al-Faruk Moschee).
     Potsdam,
-    /// A.I.K.F. mosque, Nürnberg.
+    /// A.I.K.F. mosque, Nürnberg. The fit reproduces this city's own table and sits
+    /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
+    /// not use it elsewhere.
     Nurnberg,
     /// Islamische Glaubensgemeinschaft in Österreich (IGGÖ).
     Austria,
@@ -169,7 +185,8 @@ pub enum Method {
     Fribourg,
     /// Musulmans de France (formerly UOIF).
     Uoif,
-    /// Grande Mosquée de Paris.
+    /// Grande Mosquée de Paris. Fitted on November 2026 only, including the fixed
+    /// Isha 87 min after Maghrib; other seasons are unverified.
     Paris,
     /// Mosquée du Mirail, Toulouse.
     Toulouse,
@@ -187,7 +204,7 @@ pub enum Method {
     Mississauga,
     /// Korea Muslim Federation, Seoul Central Mosque.
     SouthKorea,
-    /// Moskee Essalam, Rotterdam.
+    /// Moskee Essalam, Rotterdam. Fitted on one season only (2026-11-30 to 12-29).
     Rotterdam,
     /// Moskee Arrahmaan, Dordrecht.
     Dordrecht,
@@ -362,9 +379,9 @@ impl Method {
             },
             Method::Maldives => angles(19.0, 19.0).with(adj(0, -1, 4, 1, 1, 1)),
             Method::Moscow => MethodParams {
-                fajr_angle: 16.0,
-                isha: IshaRule::Angle(15.0),
-                adjustments: adj(-15, -5, 5, 0, 5, 3),
+                fajr_angle: 18.0,
+                isha: IshaRule::Angle(14.6),
+                adjustments: adj(0, -5, 5, 0, 5, 6),
                 high_latitude: HighLatitudeRule::TwilightAngle,
                 ..BASE
             },

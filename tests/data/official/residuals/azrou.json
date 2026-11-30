@@ -1,0 +1,114 @@
+{
+  "days": [
+    {
+      "asr": -15,
+      "date": "2026-10-01",
+      "dhuhr": -28,
+      "fajr": 14,
+      "isha": 2,
+      "maghrib": 28,
+      "sunrise": 6
+    },
+    {
+      "asr": 4,
+      "date": "2026-10-05",
+      "dhuhr": 17,
+      "fajr": 10,
+      "isha": -20,
+      "maghrib": 8,
+      "sunrise": -3
+    },
+    {
+      "asr": -31,
+      "date": "2026-10-10",
+      "dhuhr": -8,
+      "fajr": -11,
+      "isha": 15,
+      "maghrib": 39,
+      "sunrise": -23
+    },
+    {
+      "asr": -2,
+      "date": "2026-10-15",
+      "dhuhr": -21,
+      "fajr": 28,
+      "isha": 13,
+      "maghrib": 26,
+      "sunrise": 25
+    },
+    {
+      "asr": -24,
+      "date": "2026-10-20",
+      "dhuhr": -20,
+      "fajr": 8,
+      "isha": -23,
+      "maghrib": 31,
+      "sunrise": 22
+    },
+    {
+      "asr": -34,
+      "date": "2026-10-25",
+      "dhuhr": -3,
+      "fajr": -10,
+      "isha": -30,
+      "maghrib": 0,
+      "sunrise": 28
+    },
+    {
+      "asr": 7,
+      "date": "2026-11-01",
+      "dhuhr": -32,
+      "fajr": 6,
+      "isha": 15,
+      "maghrib": 3,
+      "sunrise": 28
+    },
+    {
+      "asr": -35,
+      "date": "2026-11-05",
+      "dhuhr": -32,
+      "fajr": 10,
+      "isha": 12,
+      "maghrib": 32,
+      "sunrise": 2
+    },
+    {
+      "asr": -34,
+      "date": "2026-11-10",
+      "dhuhr": -12,
+      "fajr": 3,
+      "isha": -3,
+      "maghrib": 40,
+      "sunrise": 34
+    },
+    {
+      "asr": -1,
+      "date": "2026-11-15",
+      "dhuhr": -32,
+      "fajr": -1,
+      "isha": 23,
+      "maghrib": 26,
+      "sunrise": 11
+    },
+    {
+      "asr": 5,
+      "date": "2026-11-20",
+      "dhuhr": -30,
+      "fajr": -5,
+      "isha": -31,
+      "maghrib": -6,
+      "sunrise": 48
+    },
+    {
+      "asr": -10,
+      "date": "2026-11-25",
+      "dhuhr": -8,
+      "fajr": -11,
+      "isha": 18,
+      "maghrib": 6,
+      "sunrise": 22
+    }
+  ],
+  "id": "azrou",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

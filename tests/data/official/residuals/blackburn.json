@@ -1,0 +1,150 @@
+{
+  "days": [
+    {
+      "asr": -40,
+      "date": "2026-01-01",
+      "dhuhr": -28,
+      "fajr": -247,
+      "isha": -51,
+      "maghrib": -10,
+      "sunrise": 26
+    },
+    {
+      "asr": -64,
+      "date": "2026-01-08",
+      "dhuhr": -21,
+      "fajr": -217,
+      "isha": -77,
+      "maghrib": -7,
+      "sunrise": -15
+    },
+    {
+      "asr": -39,
+      "date": "2026-01-15",
+      "dhuhr": 22,
+      "fajr": -95,
+      "isha": -132,
+      "maghrib": -4,
+      "sunrise": -45
+    },
+    {
+      "asr": -53,
+      "date": "2026-01-22",
+      "dhuhr": -29,
+      "fajr": 7,
+      "isha": -176,
+      "maghrib": -36,
+      "sunrise": -48
+    },
+    {
+      "asr": -34,
+      "date": "2026-04-01",
+      "dhuhr": -12,
+      "fajr": 129,
+      "isha": 369,
+      "maghrib": -28,
+      "sunrise": -46
+    },
+    {
+      "asr": -14,
+      "date": "2026-04-08",
+      "dhuhr": -12,
+      "fajr": 28,
+      "isha": 288,
+      "maghrib": -33,
+      "sunrise": -40
+    },
+    {
+      "asr": -20,
+      "date": "2026-04-15",
+      "dhuhr": -1,
+      "fajr": -85,
+      "isha": 272,
+      "maghrib": -38,
+      "sunrise": -11
+    },
+    {
+      "asr": -49,
+      "date": "2026-04-22",
+      "dhuhr": 28,
+      "fajr": -199,
+      "isha": 380,
+      "maghrib": -43,
+      "sunrise": -8
+    },
+    {
+      "asr": -35,
+      "date": "2026-07-01",
+      "dhuhr": -8,
+      "fajr": 1730,
+      "isha": -441,
+      "maghrib": 30,
+      "sunrise": -10
+    },
+    {
+      "asr": -7,
+      "date": "2026-07-08",
+      "dhuhr": 5,
+      "fajr": 1544,
+      "isha": -357,
+      "maghrib": 21,
+      "sunrise": 10
+    },
+    {
+      "asr": -16,
+      "date": "2026-07-15",
+      "dhuhr": -2,
+      "fajr": 1318,
+      "isha": -271,
+      "maghrib": 35,
+      "sunrise": 31
+    },
+    {
+      "asr": -1,
+      "date": "2026-07-22",
+      "dhuhr": 27,
+      "fajr": 912,
+      "isha": -113,
+      "maghrib": 29,
+      "sunrise": 25
+    },
+    {
+      "asr": -17,
+      "date": "2026-10-01",
+      "dhuhr": -24,
+      "fajr": 38,
+      "isha": 309,
+      "maghrib": 37,
+      "sunrise": 34
+    },
+    {
+      "asr": -15,
+      "date": "2026-10-08",
+      "dhuhr": 29,
+      "fajr": 140,
+      "isha": 171,
+      "maghrib": 43,
+      "sunrise": 17
+    },
+    {
+      "asr": -4,
+      "date": "2026-10-15",
+      "dhuhr": -17,
+      "fajr": 173,
+      "isha": 99,
+      "maghrib": 17,
+      "sunrise": 15
+    },
+    {
+      "asr": 30,
+      "date": "2026-10-22",
+      "dhuhr": 25,
+      "fajr": 258,
+      "isha": -19,
+      "maghrib": 31,
+      "sunrise": 28
+    }
+  ],
+  "id": "blackburn",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

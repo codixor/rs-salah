@@ -1,0 +1,222 @@
+{
+  "days": [
+    {
+      "asr": 10,
+      "date": "2026-05-01",
+      "dhuhr": -23,
+      "fajr": -157,
+      "isha": 91,
+      "maghrib": 63,
+      "sunrise": 6
+    },
+    {
+      "asr": 21,
+      "date": "2026-05-15",
+      "dhuhr": -8,
+      "fajr": -2077,
+      "isha": 990,
+      "maghrib": 76,
+      "sunrise": -43
+    },
+    {
+      "asr": -3,
+      "date": "2026-06-01",
+      "dhuhr": 22,
+      "fajr": -4382,
+      "isha": 2763,
+      "maghrib": 47,
+      "sunrise": -32
+    },
+    {
+      "asr": -11,
+      "date": "2026-06-15",
+      "dhuhr": 1,
+      "fajr": -5914,
+      "isha": -1509,
+      "maghrib": -14,
+      "sunrise": -33
+    },
+    {
+      "asr": -18,
+      "date": "2026-07-01",
+      "dhuhr": 24,
+      "fajr": -5455,
+      "isha": -1315,
+      "maghrib": -31,
+      "sunrise": 2
+    },
+    {
+      "asr": -16,
+      "date": "2026-07-15",
+      "dhuhr": -29,
+      "fajr": -3477,
+      "isha": 2734,
+      "maghrib": -76,
+      "sunrise": -18
+    },
+    {
+      "asr": -62,
+      "date": "2026-08-01",
+      "dhuhr": -8,
+      "fajr": -1076,
+      "isha": 921,
+      "maghrib": -56,
+      "sunrise": -10
+    },
+    {
+      "asr": -33,
+      "date": "2026-08-15",
+      "dhuhr": 1,
+      "fajr": -20,
+      "isha": -107,
+      "maghrib": -91,
+      "sunrise": -23
+    },
+    {
+      "asr": -53,
+      "date": "2026-09-01",
+      "dhuhr": -28,
+      "fajr": -10,
+      "isha": -113,
+      "maghrib": -113,
+      "sunrise": -1
+    },
+    {
+      "asr": -96,
+      "date": "2026-09-15",
+      "dhuhr": -16,
+      "fajr": 25,
+      "isha": -93,
+      "maghrib": -101,
+      "sunrise": 14
+    },
+    {
+      "asr": -84,
+      "date": "2026-10-01",
+      "dhuhr": 11,
+      "fajr": 19,
+      "isha": -90,
+      "maghrib": -122,
+      "sunrise": 32
+    },
+    {
+      "asr": -43,
+      "date": "2026-10-15",
+      "dhuhr": -43,
+      "fajr": 6,
+      "isha": -94,
+      "maghrib": -61,
+      "sunrise": -11
+    },
+    {
+      "asr": -29,
+      "date": "2026-11-01",
+      "dhuhr": 5,
+      "fajr": 0,
+      "isha": -97,
+      "maghrib": -69,
+      "sunrise": 40
+    },
+    {
+      "asr": -50,
+      "date": "2026-11-15",
+      "dhuhr": 5,
+      "fajr": 35,
+      "isha": -70,
+      "maghrib": -38,
+      "sunrise": 17
+    },
+    {
+      "asr": -52,
+      "date": "2026-12-01",
+      "dhuhr": 30,
+      "fajr": 29,
+      "isha": -12,
+      "maghrib": -8,
+      "sunrise": -11
+    },
+    {
+      "asr": -23,
+      "date": "2026-12-15",
+      "dhuhr": -24,
+      "fajr": 2,
+      "isha": 33,
+      "maghrib": -17,
+      "sunrise": 23
+    },
+    {
+      "asr": 24,
+      "date": "2027-01-01",
+      "dhuhr": -4,
+      "fajr": 18,
+      "isha": 18,
+      "maghrib": 50,
+      "sunrise": 13
+    },
+    {
+      "asr": 62,
+      "date": "2027-01-15",
+      "dhuhr": -11,
+      "fajr": 2,
+      "isha": 42,
+      "maghrib": 34,
+      "sunrise": -34
+    },
+    {
+      "asr": 39,
+      "date": "2027-02-01",
+      "dhuhr": 1,
+      "fajr": -7,
+      "isha": 44,
+      "maghrib": 84,
+      "sunrise": -46
+    },
+    {
+      "asr": 38,
+      "date": "2027-02-15",
+      "dhuhr": -23,
+      "fajr": -40,
+      "isha": 44,
+      "maghrib": 58,
+      "sunrise": -62
+    },
+    {
+      "asr": 61,
+      "date": "2027-03-01",
+      "dhuhr": -8,
+      "fajr": 3,
+      "isha": 35,
+      "maghrib": 64,
+      "sunrise": -32
+    },
+    {
+      "asr": 6,
+      "date": "2027-03-15",
+      "dhuhr": -31,
+      "fajr": -45,
+      "isha": 84,
+      "maghrib": 79,
+      "sunrise": -28
+    },
+    {
+      "asr": 10,
+      "date": "2027-04-01",
+      "dhuhr": -33,
+      "fajr": -19,
+      "isha": 64,
+      "maghrib": 78,
+      "sunrise": -28
+    },
+    {
+      "asr": 43,
+      "date": "2027-04-15",
+      "dhuhr": -23,
+      "fajr": -37,
+      "isha": 81,
+      "maghrib": 38,
+      "sunrise": -27
+    }
+  ],
+  "id": "austria",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}

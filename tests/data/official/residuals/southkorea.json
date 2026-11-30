@@ -1,0 +1,222 @@
+{
+  "days": [
+    {
+      "asr": -67,
+      "date": "2026-02-01",
+      "dhuhr": -29,
+      "fajr": 19,
+      "isha": -57,
+      "maghrib": -36,
+      "sunrise": 2
+    },
+    {
+      "asr": 3,
+      "date": "2026-02-15",
+      "dhuhr": -53,
+      "fajr": -55,
+      "isha": 39,
+      "maghrib": 46,
+      "sunrise": -63
+    },
+    {
+      "asr": -53,
+      "date": "2026-03-01",
+      "dhuhr": -37,
+      "fajr": 11,
+      "isha": -48,
+      "maghrib": -44,
+      "sunrise": 3
+    },
+    {
+      "asr": -15,
+      "date": "2026-03-15",
+      "dhuhr": -60,
+      "fajr": -74,
+      "isha": -7,
+      "maghrib": 48,
+      "sunrise": -71
+    },
+    {
+      "asr": -54,
+      "date": "2026-04-01",
+      "dhuhr": -62,
+      "fajr": 59,
+      "isha": -33,
+      "maghrib": -36,
+      "sunrise": 10
+    },
+    {
+      "asr": -25,
+      "date": "2026-04-15",
+      "dhuhr": -53,
+      "fajr": 12,
+      "isha": -42,
+      "maghrib": -55,
+      "sunrise": 47
+    },
+    {
+      "asr": -25,
+      "date": "2026-05-01",
+      "dhuhr": -51,
+      "fajr": 60,
+      "isha": -57,
+      "maghrib": -17,
+      "sunrise": 10
+    },
+    {
+      "asr": -54,
+      "date": "2026-05-15",
+      "dhuhr": -38,
+      "fajr": 58,
+      "isha": -8,
+      "maghrib": -46,
+      "sunrise": 0
+    },
+    {
+      "asr": -22,
+      "date": "2026-06-01",
+      "dhuhr": -11,
+      "fajr": -22,
+      "isha": -53,
+      "maghrib": -30,
+      "sunrise": 27
+    },
+    {
+      "asr": -6,
+      "date": "2026-06-15",
+      "dhuhr": -33,
+      "fajr": -7,
+      "isha": -38,
+      "maghrib": -4,
+      "sunrise": 4
+    },
+    {
+      "asr": -51,
+      "date": "2026-07-01",
+      "dhuhr": -9,
+      "fajr": -41,
+      "isha": -46,
+      "maghrib": -35,
+      "sunrise": 6
+    },
+    {
+      "asr": -37,
+      "date": "2026-07-15",
+      "dhuhr": -1,
+      "fajr": -99,
+      "isha": -28,
+      "maghrib": -40,
+      "sunrise": 17
+    },
+    {
+      "asr": -45,
+      "date": "2026-08-01",
+      "dhuhr": -37,
+      "fajr": -89,
+      "isha": -20,
+      "maghrib": -16,
+      "sunrise": 31
+    },
+    {
+      "asr": -18,
+      "date": "2026-08-15",
+      "dhuhr": -26,
+      "fajr": -114,
+      "isha": -4,
+      "maghrib": -52,
+      "sunrise": 25
+    },
+    {
+      "asr": -42,
+      "date": "2026-09-01",
+      "dhuhr": -53,
+      "fajr": -117,
+      "isha": -21,
+      "maghrib": -13,
+      "sunrise": 50
+    },
+    {
+      "asr": -17,
+      "date": "2026-09-15",
+      "dhuhr": -40,
+      "fajr": -75,
+      "isha": -15,
+      "maghrib": -27,
+      "sunrise": 30
+    },
+    {
+      "asr": -52,
+      "date": "2026-10-01",
+      "dhuhr": -14,
+      "fajr": -119,
+      "isha": -21,
+      "maghrib": -9,
+      "sunrise": 6
+    },
+    {
+      "asr": -50,
+      "date": "2026-10-15",
+      "dhuhr": -9,
+      "fajr": -78,
+      "isha": -42,
+      "maghrib": -36,
+      "sunrise": 46
+    },
+    {
+      "asr": -14,
+      "date": "2026-11-01",
+      "dhuhr": -25,
+      "fajr": -58,
+      "isha": -27,
+      "maghrib": -52,
+      "sunrise": 34
+    },
+    {
+      "asr": -17,
+      "date": "2026-11-15",
+      "dhuhr": -29,
+      "fajr": -71,
+      "isha": -18,
+      "maghrib": -39,
+      "sunrise": 19
+    },
+    {
+      "asr": -46,
+      "date": "2026-12-01",
+      "dhuhr": -7,
+      "fajr": -66,
+      "isha": -35,
+      "maghrib": -8,
+      "sunrise": 40
+    },
+    {
+      "asr": -18,
+      "date": "2026-12-15",
+      "dhuhr": -3,
+      "fajr": -41,
+      "isha": -46,
+      "maghrib": -29,
+      "sunrise": 18
+    },
+    {
+      "asr": -65,
+      "date": "2027-01-01",
+      "dhuhr": -43,
+      "fajr": -56,
+      "isha": -37,
+      "maghrib": -9,
+      "sunrise": 51
+    },
+    {
+      "asr": -18,
+      "date": "2027-01-15",
+      "dhuhr": -48,
+      "fajr": -19,
+      "isha": -12,
+      "maghrib": -18,
+      "sunrise": -1
+    }
+  ],
+  "id": "southkorea",
+  "note": "rs-salah (unrounded) minus published, seconds; written by examples/fit_official.rs golden"
+}
