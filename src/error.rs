@@ -1,0 +1,34 @@
+//! Error type for the crate.
+
+use std::fmt;
+
+/// Errors returned by `rs-salah`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    /// Latitude or longitude is not finite, or latitude is outside [-90, 90].
+    InvalidCoordinates,
+    /// Elevation is not finite.
+    InvalidElevation,
+    /// The date is outside the supported range (1900-01-01 to 2200-12-31).
+    UnsupportedDate,
+    /// A calculation parameter is invalid; the message says which.
+    InvalidParams(&'static str),
+    /// A time zone could not be resolved.
+    TimeZone(String),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidCoordinates => f.write_str("invalid coordinates"),
+            Self::InvalidElevation => f.write_str("invalid elevation"),
+            Self::UnsupportedDate => {
+                f.write_str("date outside the supported range 1900-01-01..=2200-12-31")
+            }
+            Self::InvalidParams(why) => write!(f, "invalid parameters: {why}"),
+            Self::TimeZone(why) => write!(f, "time zone error: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
