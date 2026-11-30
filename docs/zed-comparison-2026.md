@@ -80,8 +80,8 @@ Switch days (MWL; the previous engine's in brackets):
 | Tromsø | 03-27, 09-18 (03-27, 09-17) | 03-21, 09-22 (03-27, 09-17) |
 
 In every case, the time from the other engine's rule reproduces the other
-engine's time. In 39 cases it is within 1 min. In the rest it is within the
-grazing-Sun effect below. In 3 cases (Tromsø, 17 September), rs-salah finds no
+engine's time. In 170 cases it is within 1 min. In the other 39 it is within
+the grazing-Sun effect below. In 3 cases (Tromsø, 17 September), rs-salah finds no
 18° Fajr: the Sun's lowest altitude misses it by about 0.001°. The seventh
 applies there.
 
