@@ -1,9 +1,123 @@
 # rs-salah
 
-Prayer times, qibla and related calculations in Rust, built on `jiff`.
+Islamic prayer times, qibla direction and related calculations in Rust,
+built on [`jiff`](https://crates.io/crates/jiff).
 
-Work in progress.
+- Fajr, sunrise, Dhuhr, Asr, sunset, Maghrib, Isha, midnight and the last
+  third of the night, as time-zone-aware `jiff::ZonedDateTime` values.
+- 60 calculation methods, each traced to the authority's own material
+  (see [SOURCES.md](SOURCES.md)).
+- High-latitude rules, polar day and night handling, and the Moonsighting
+  Committee's seasonal twilight.
+- Qibla bearing and great-circle distance.
+- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85.
+
+## Install
+
+```toml
+[dependencies]
+rs-salah = "0.1"
+jiff = "1"
+```
+
+## Example
+
+```rust,no_run
+use jiff::civil::date;
+use jiff::tz::TimeZone;
+use rs_salah::{Coordinates, Madhab, Method, Params, Prayer, PrayerTimes, qibla};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let london = Coordinates::new(51.5074, -0.1278)?;
+    let tz = TimeZone::get("Europe/London")?;
+
+    let mut params = Params::new(Method::Mwl);
+    params.madhab = Madhab::Hanafi;
+
+    let times = PrayerTimes::compute(date(2026, 12, 1), &london, &tz, &params)?;
+    if let Some(fajr) = times.get(Prayer::Fajr) {
+        println!("Fajr: {}", fajr.strftime("%H:%M"));
+    }
+
+    if let Some(q) = qibla(&london) {
+        println!("Qibla: {:.1}° from true north, {:.0} km", q.bearing_deg, q.distance_km);
+    }
+    Ok(())
+}
+```
+
+More in [`examples/`](examples/): `cargo run --example today` and
+`cargo run --example qibla`. `rs_salah::days` iterates over a date range, and
+`PrayerTimes::current` / `PrayerTimes::next` find the current and next prayer.
+
+A time can be missing, for example Isha in a high-latitude summer.
+`PrayerTimes::status` tells whether each time was computed directly, replaced
+by a high-latitude or polar rule, or is unavailable and why.
+
+## Methods
+
+Every method lists its authority, source document or URL, the date it was
+checked and its basis in [SOURCES.md](SOURCES.md):
+
+- `stated`: the authority publishes the angles or intervals.
+- `fitted`: the values were fitted to the authority's official timetable.
+- `unverified`: no official source could be reached; the values are carried
+  over from the prayer_time_plus presets (MIT), not independently verified.
+
+`Method::from_id` accepts the ids listed there (for example `"mwl"`,
+`"isna"`, `"makkah"`, `"karachi"`, `"turkey"`, `"moonsighting"`).
+`Params::method` holds editable angles, intervals and offsets for custom
+setups.
+
+## Measured accuracy
+
+- **Solar events.** Sunrise, solar noon and sunset agree with the NOAA Solar
+  Calculator within 30 s (60 s above 60° latitude) in 42 cases (7 places,
+  6 dates each). Solar coordinates reproduce Meeus' Example 25.a within
+  0.01°. NOAA's algorithm also derives from Meeus, so this checks the
+  implementation rather than providing an independent ephemeris.
+- **Official timetables.** 42 published timetables (7,908 times) are
+  checked in `tests/methods.rs`. Methods whose values the authority states
+  match within 60 s. Fitted methods are pinned to their recorded per-day
+  residuals within 30 s, and SOURCES.md lists the maximum and median residual
+  per prayer. Fourteen fits, marked "poor", miss by more than 5 min on some
+  days, mostly in high-latitude summers where the authority applies a rule
+  this crate does not model (a one-third-of-the-night limit, fixed summer
+  caps, or Fajr a fixed time before sunrise).
+- **Moonsighting Committee.** The seasonal Fajr and Isha match the
+  committee's published timetables within about 1 min on 2,920 days in
+  8 cities between 24.9° N and 64.8° N.
+
+## Written fresh
+
+rs-salah is written from scratch. The astronomy follows Jean Meeus,
+*Astronomical Algorithms* (2nd ed.), and the method rules follow the
+authorities' published texts and timetables. No code was copied or
+mechanically translated from other prayer-time libraries.
+
+## References
+
+- Jean Meeus, *Astronomical Algorithms*, 2nd edition, Willmann-Bell, 1998.
+- NOAA Global Monitoring Laboratory, Solar Calculator (reference data for
+  the tests).
+- The method authorities listed in [SOURCES.md](SOURCES.md).
+
+## Acknowledgements
+
+The values of the methods marked `unverified` come from the
+[prayer_time_plus](https://pub.dev/packages/prayer_time_plus) presets
+(MIT licence).
 
 ## Licence
 
-Licensed under either of MIT or Apache-2.0, at your option.
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT licence ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+licence, shall be dual licensed as above, without any additional terms or
+conditions.

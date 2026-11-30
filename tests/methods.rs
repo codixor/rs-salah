@@ -192,8 +192,8 @@ fn ids_round_trip() {
     assert_eq!(Method::from_id("nope"), None);
 }
 
-/// Every method id the Zed app offers today (its preset keys and aliases).
-const ZED_IDS: &[&str] = &[
+/// Every method id used by downstream apps (preset keys and aliases).
+const DOWNSTREAM_IDS: &[&str] = &[
     "mwl",
     "custom",
     "none",
@@ -261,8 +261,8 @@ const ZED_IDS: &[&str] = &[
 ];
 
 #[test]
-fn zed_ids_resolve() {
-    for id in ZED_IDS {
+fn downstream_ids_resolve() {
+    for id in DOWNSTREAM_IDS {
         assert!(Method::from_id(id).is_some(), "{id}");
     }
     assert_eq!(Method::from_id("none"), Some(Method::Custom));

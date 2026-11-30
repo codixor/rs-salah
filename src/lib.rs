@@ -1,5 +1,6 @@
 //! Prayer times and qibla calculations built on `jiff`.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod astro;
 mod coords;
@@ -19,3 +20,7 @@ pub use params::{Adjustments, HighLatitudeRule, Madhab, Params, PolarRule, Round
 pub use qibla::{Qibla, qibla};
 pub use schedule::days;
 pub use times::{Prayer, PrayerTimes, Reason, TimeStatus};
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

@@ -67,9 +67,11 @@ pub struct MethodParams {
 
 /// A calculation method.
 ///
-/// [`Method::id`] is the identifier the Zed app uses for the same preset.
+/// [`Method::id`] is a stable identifier, the preset key used by downstream apps.
 /// Every value is sourced in `SOURCES.md`, including its basis (`stated`,
-/// `fitted` to the authority's timetable, or `unverified`).
+/// `fitted` to the authority's timetable, or `unverified`). `unverified`
+/// values are carried over from the prayer_time_plus presets (MIT) and are
+/// not independently verified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Method {
@@ -495,7 +497,7 @@ impl Method {
         }
     }
 
-    /// The Zed app's identifier for the method, e.g. `"makkah"`.
+    /// The method's stable identifier, e.g. `"makkah"`.
     pub fn id(self) -> &'static str {
         match self {
             Method::Mwl => "mwl",
@@ -562,7 +564,7 @@ impl Method {
         }
     }
 
-    /// The method with this identifier. Besides [`Method::id`], the app's
+    /// The method with this identifier. Besides [`Method::id`], these
     /// aliases are accepted: `"none"`, `"egyptian"`, `"umm_al_qura"`.
     pub fn from_id(id: &str) -> Option<Method> {
         match id {

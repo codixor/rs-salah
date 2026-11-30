@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.85
-      - run: cargo build
+      - run: cargo +1.85 build
 
   doc:
     runs-on: ubuntu-latest
