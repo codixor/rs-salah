@@ -84,8 +84,12 @@ pub enum HighLatitudeRule {
     TwilightAngle,
     /// No correction, then one seventh only where it is needed: Fajr when
     /// it is missing or falls in the first half of its night, Isha when it
-    /// is missing or not before Midnight. Replaced times report
-    /// `Adjusted(SeventhOfNight)`.
+    /// is missing or not before the middle of the uncorrected night (sunset
+    /// to the next Fajr before any correction; an Isha angle with no such
+    /// Fajr counts as past it). Both judgements use uncorrected times only,
+    /// so each prayer switches once into the portion and once back per
+    /// season. Replaced times report `Adjusted(SeventhOfNight)`. Midnight
+    /// and the last third still run from sunset to the corrected next Fajr.
     Automatic,
 }
 

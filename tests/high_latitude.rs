@@ -335,3 +335,53 @@ fn automatic_isha_adjusted_before_midnight() {
         );
     }
 }
+
+/// Automatic switches each of Fajr and Isha between the method angle and the
+/// seventh of the night at most once per season edge (two per year), and
+/// outside the switch days a time never moves more than 30 min from one day
+/// to the next.
+#[test]
+fn automatic_switches_once_per_season_edge() {
+    let cities = [
+        ("London", 51.5074, -0.1278, "Europe/London"),
+        ("Paris", 48.8566, 2.3522, "Europe/Paris"),
+        ("Oslo", 59.9139, 10.7522, "Europe/Oslo"),
+        ("Reykjavik", 64.1466, -21.9426, "Atlantic/Reykjavik"),
+    ];
+    for (name, lat, lon, zone) in cities {
+        let zone = tz(zone);
+        for method in [Method::Mwl, Method::Isna] {
+            let params = exact(method);
+            assert_eq!(params.method.high_latitude, HighLatitudeRule::Automatic);
+            let days: Vec<(Date, PrayerTimes)> = (0..365)
+                .map(|i| {
+                    let d = date(2026, 1, 1)
+                        .checked_add(jiff::Span::new().days(i))
+                        .unwrap();
+                    (d, times(d, lat, lon, &zone, &params))
+                })
+                .collect();
+            for prayer in [Prayer::Fajr, Prayer::Isha] {
+                let mut switches = Vec::new();
+                for w in days.windows(2) {
+                    let ((_, a), (d, b)) = (&w[0], &w[1]);
+                    let adjusted = |t: &PrayerTimes| t.status(prayer) != TimeStatus::Computed;
+                    let (ta, tb) = (secs(a.get(prayer).unwrap()), secs(b.get(prayer).unwrap()));
+                    if adjusted(a) != adjusted(b) {
+                        switches.push(*d);
+                    } else {
+                        let step = (tb - ta - 86_400).abs();
+                        assert!(
+                            step <= 1_800,
+                            "{name} {method:?} {prayer:?} {d}: moved {step} s"
+                        );
+                    }
+                }
+                assert!(
+                    switches.len() <= 2,
+                    "{name} {method:?} {prayer:?} switches on {switches:?}"
+                );
+            }
+        }
+    }
+}

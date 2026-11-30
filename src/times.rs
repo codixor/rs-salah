@@ -377,7 +377,8 @@ impl SolarDays {
             MaghribRule::Sunset => h.sunset,
         };
         let fajr = self.fajr(params, &h, Which::Today);
-        let next_fajr = self.fajr(params, &h, Which::Tomorrow);
+        let next_fajr_raw = self.fajr_raw(params, &h, Which::Tomorrow);
+        let next_fajr = self.corrected_fajr(params, &h, Which::Tomorrow, next_fajr_raw);
         // The night for Midnight and the last third runs from sunset to the
         // next Fajr, after any high-latitude correction of that Fajr.
         // `MidnightMode::Jafari` is the same night: the University of
@@ -385,10 +386,23 @@ impl SolarDays {
         let night = h.sunset.and_then(|s| next_fajr.0.map(|f| (s, f - s)));
         let midnight = night.map(|(s, len)| s + len / 2.0);
         let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
-        // Isha is shown with its minute adjustment, so the rule that keeps
-        // Isha before Midnight judges the adjusted time.
+        // `Automatic` judges Isha against the middle of the raw night, from
+        // sunset to the next Fajr before any correction, so the judgement
+        // does not move when that Fajr itself switches to a portion. Without
+        // a raw next Fajr, an Isha interval falls back to the published
+        // Midnight; an Isha angle is then past the raw middle (see
+        // `high_latitude::isha`). Isha is shown with its minute adjustment,
+        // so the shown time is judged.
+        let raw_middle = h
+            .sunset
+            .and_then(|s| next_fajr_raw.0.map(|f| s + (f - s) / 2.0));
+        let judge = match (raw_middle, m.isha) {
+            (Ok(t), _) => Ok(t),
+            (Err(_), IshaRule::Interval { .. }) => midnight,
+            (Err(e), IshaRule::Angle(_)) => Err(e),
+        };
         let isha_minutes = total_adjustments(&m.adjustments, &params.extra)[Prayer::Isha as usize];
-        let isha_limit = midnight.map(|t| t - f64::from(isha_minutes) * 60.0);
+        let isha_limit = judge.map(|t| t - f64::from(isha_minutes) * 60.0);
         let isha = self.isha(params, &h, maghrib, isha_limit);
         [
             fajr,
@@ -405,13 +419,33 @@ impl SolarDays {
 
     /// Fajr of today or tomorrow, after the method's high-latitude rule.
     fn fajr(&self, params: &Params, h: &Horizon, which: Which) -> Timed {
+        let raw = self.fajr_raw(params, h, which);
+        self.corrected_fajr(params, h, which, raw)
+    }
+
+    /// `raw` Fajr after the method's high-latitude rule.
+    fn corrected_fajr(&self, params: &Params, h: &Horizon, which: Which, raw: Timed) -> Timed {
+        let night = match which {
+            Which::Today => h.past_night(),
+            Which::Tomorrow => h.coming_night(),
+        };
+        high_latitude::fajr(
+            params.method.high_latitude,
+            raw,
+            night,
+            params.method.fajr_angle,
+        )
+    }
+
+    /// Fajr of today or tomorrow before any high-latitude rule.
+    fn fajr_raw(&self, params: &Params, h: &Horizon, which: Which) -> Timed {
         let m = &params.method;
         let (day, offset, sunrise, night) = match which {
             Which::Today => (&self.today, 0.0, h.sunrise, h.past_night()),
             Which::Tomorrow => (&self.tomorrow, 86_400.0, h.next_sunrise, h.coming_night()),
         };
         let angle = Self::at_altitude(day, self.epoch + offset, -m.fajr_angle, false);
-        let raw = match sunrise {
+        match sunrise {
             Ok(sunrise) if m.seasonal => {
                 let date = match which {
                     Which::Today => self.date,
@@ -421,12 +455,11 @@ impl SolarDays {
                 moonsighting::combine(Twilight::Fajr, self.latitude, function, angle, night)
             }
             _ => (angle, TimeStatus::Computed),
-        };
-        high_latitude::fajr(m.high_latitude, raw, night, m.fajr_angle)
+        }
     }
 
     /// Isha after the method's high-latitude rule.
-    fn isha(&self, params: &Params, h: &Horizon, maghrib: Event, midnight: Event) -> Timed {
+    fn isha(&self, params: &Params, h: &Horizon, maghrib: Event, limit: Event) -> Timed {
         let m = &params.method;
         let night = h.coming_night();
         let (raw, angle) = match m.isha {
@@ -455,7 +488,7 @@ impl SolarDays {
                 ((t, TimeStatus::Computed), None)
             }
         };
-        high_latitude::isha(m.high_latitude, raw, night, angle, midnight)
+        high_latitude::isha(m.high_latitude, raw, night, angle, limit)
     }
 
     /// The day after `self.date` (the same date if out of range).

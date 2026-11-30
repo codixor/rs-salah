@@ -80,22 +80,29 @@ pub(crate) fn fajr(
 }
 
 /// Isha after `rule`. `raw` is the uncorrected Isha, `night` the night it
-/// starts, `angle_deg` the Isha angle (if Isha is an angle) and `midnight`
-/// the night's middle measured to the next Fajr, less Isha's minute
-/// adjustment (so `Automatic` judges the Isha that is shown).
+/// starts, `angle_deg` the Isha angle (if Isha is an angle) and `limit` the
+/// time `Automatic` judges Isha against, less Isha's minute adjustment (so
+/// the Isha that is shown is judged).
+///
+/// `limit` is the middle of the raw night, from sunset to the next Fajr
+/// before any correction. It does not depend on whether that Fajr is itself
+/// replaced, so over a season Isha switches to the portion once and back
+/// once. When the raw next Fajr is missing, an Isha angle has already passed
+/// that middle and takes the portion; an Isha interval is judged against the
+/// published Midnight instead.
 pub(crate) fn isha(
     rule: HighLatitudeRule,
     raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: Option<f64>,
-    midnight: Event,
+    limit: Event,
 ) -> Timed {
     let Ok(night) = night else { return raw };
     if rule == HighLatitudeRule::Automatic {
-        // Missing, or not before Midnight.
-        return match (raw.0, midnight) {
+        // Missing, or not before the middle of the raw night.
+        return match (raw.0, limit) {
             (Ok(t), Ok(m)) if t < m => raw,
-            (Ok(_), Err(_)) => raw,
+            (Ok(_), Err(_)) if angle_deg.is_none() => raw,
             _ => seventh(night.first(1.0 / 7.0)),
         };
     }
