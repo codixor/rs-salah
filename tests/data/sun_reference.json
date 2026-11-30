@@ -1,0 +1,386 @@
+{
+ "source": "NOAA GML Solar Calculator (https://gml.noaa.gov/grad/solcalc/), calculation functions of main.js fetched 2026-11-30 and executed locally with timezone 0; USNO API (aa.usno.navy.mil) was unreachable (connection reset)",
+ "precision": "fractional UTC hours (sub-second); NOAA's algorithm states ~1 min accuracy for |lat| < 72",
+ "altitude_deg": -0.833,
+ "hours_relative_to": "0h UT of the row's date (values < 0 or >= 24 fall on the neighbouring UTC day)",
+ "rows": [
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 5.384705,
+   "solar_noon_utc_h": 11.447693,
+   "sunset_utc_h": 17.515708
+  },
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 4.008287,
+   "solar_noon_utc_h": 11.349727,
+   "sunset_utc_h": 18.694758
+  },
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 5.130686,
+   "solar_noon_utc_h": 11.197478,
+   "sunset_utc_h": 17.248588
+  },
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 6.469479,
+   "solar_noon_utc_h": 11.284811,
+   "sunset_utc_h": 16.10832
+  },
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 6.535939,
+   "solar_noon_utc_h": 11.375121,
+   "sunset_utc_h": 16.224184
+  },
+  {
+   "place": "Tunis",
+   "lat": 36.8065,
+   "lon": 10.1815,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 4.070187,
+   "solar_noon_utc_h": 11.389392,
+   "sunset_utc_h": 18.709142
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 3.415741,
+   "solar_noon_utc_h": 9.471784,
+   "sunset_utc_h": 15.528119
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 2.65495,
+   "solar_noon_utc_h": 9.373114,
+   "sunset_utc_h": 16.094899
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 3.161813,
+   "solar_noon_utc_h": 9.221648,
+   "sunset_utc_h": 15.270479
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 3.897017,
+   "solar_noon_utc_h": 9.307818,
+   "sunset_utc_h": 14.72682
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 3.9756,
+   "solar_noon_utc_h": 9.398154,
+   "sunset_utc_h": 14.829724
+  },
+  {
+   "place": "Makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 2.705696,
+   "solar_noon_utc_h": 9.412811,
+   "sunset_utc_h": 16.121926
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 6.056221,
+   "solar_noon_utc_h": 12.134838,
+   "sunset_utc_h": 18.225291
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 3.718109,
+   "solar_noon_utc_h": 12.037117,
+   "sunset_utc_h": 20.359661
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 5.801585,
+   "solar_noon_utc_h": 11.884597,
+   "sunset_utc_h": 17.945186
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 8.062459,
+   "solar_noon_utc_h": 11.972334,
+   "sunset_utc_h": 15.890354
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 8.107536,
+   "solar_noon_utc_h": 12.062635,
+   "sunset_utc_h": 16.028662
+  },
+  {
+   "place": "London",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 3.800262,
+   "solar_noon_utc_h": 12.076771,
+   "sunset_utc_h": 20.350717
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 5.315287,
+   "solar_noon_utc_h": 11.409654,
+   "sunset_utc_h": 17.522159
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 1.895334,
+   "solar_noon_utc_h": 11.311674,
+   "sunset_utc_h": 20.731492
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 5.056333,
+   "solar_noon_utc_h": 11.159441,
+   "sunset_utc_h": 17.233871
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 8.301704,
+   "solar_noon_utc_h": 11.246751,
+   "sunset_utc_h": 14.199903
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 8.316334,
+   "solar_noon_utc_h": 11.337062,
+   "sunset_utc_h": 14.369521
+  },
+  {
+   "place": "Oslo",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 2.009815,
+   "solar_noon_utc_h": 11.35134,
+   "sunset_utc_h": 20.684578
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "2026-03-20",
+   "sunrise_utc_h": -4.034089,
+   "solar_noon_utc_h": 2.047762,
+   "sunset_utc_h": 8.115738
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "2026-06-21",
+   "sunrise_utc_h": -3.000727,
+   "solar_noon_utc_h": 1.946451,
+   "sunset_utc_h": 6.897218
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "2026-09-23",
+   "sunrise_utc_h": -4.267193,
+   "solar_noon_utc_h": 1.797926,
+   "sunset_utc_h": 7.86598
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "2026-12-21",
+   "sunrise_utc_h": -5.322538,
+   "solar_noon_utc_h": 1.879726,
+   "sunset_utc_h": 9.090451
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "1950-01-01",
+   "sunrise_utc_h": -5.212687,
+   "solar_noon_utc_h": 1.970155,
+   "sunset_utc_h": 9.158338
+  },
+  {
+   "place": "Sydney",
+   "lat": -33.8688,
+   "lon": 151.2093,
+   "date": "2150-07-01",
+   "sunrise_utc_h": -2.979078,
+   "solar_noon_utc_h": 1.986262,
+   "sunset_utc_h": 6.956353
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 11.299668,
+   "solar_noon_utc_h": 17.356434,
+   "sunset_utc_h": 23.408223
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 11.206166,
+   "solar_noon_utc_h": 17.260573,
+   "sunset_utc_h": 23.318603
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 11.048965,
+   "solar_noon_utc_h": 17.105987,
+   "sunset_utc_h": 23.157199
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 11.133087,
+   "solar_noon_utc_h": 17.196797,
+   "sunset_utc_h": 23.268764
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 11.223508,
+   "solar_noon_utc_h": 17.287024,
+   "sunset_utc_h": 23.35839
+  },
+  {
+   "place": "Quito",
+   "lat": -0.1807,
+   "lon": -78.4678,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 11.24571,
+   "solar_noon_utc_h": 17.300142,
+   "sunset_utc_h": 23.357771
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "2026-03-20",
+   "sunrise_utc_h": 15.998245,
+   "solar_noon_utc_h": 22.117623,
+   "sunset_utc_h": 28.256397
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "2026-06-21",
+   "sunrise_utc_h": 12.337549,
+   "solar_noon_utc_h": 22.023459,
+   "sunset_utc_h": 31.712182
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "2026-09-23",
+   "sunrise_utc_h": 15.780902,
+   "solar_noon_utc_h": 21.866992,
+   "sunset_utc_h": 27.923152
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "2026-12-21",
+   "sunrise_utc_h": 19.239469,
+   "solar_noon_utc_h": 21.960602,
+   "sunset_utc_h": 24.690011
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "1950-01-01",
+   "sunrise_utc_h": 19.236715,
+   "solar_noon_utc_h": 22.050759,
+   "sunset_utc_h": 24.8768
+  },
+  {
+   "place": "Anchorage",
+   "lat": 61.2181,
+   "lon": -149.9003,
+   "date": "2150-07-01",
+   "sunrise_utc_h": 12.470746,
+   "solar_noon_utc_h": 22.062948,
+   "sunset_utc_h": 31.644204
+  }
+ ]
+}

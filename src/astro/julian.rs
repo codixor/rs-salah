@@ -5,7 +5,6 @@ use jiff::civil::Date;
 /// Julian day for a Gregorian calendar date at `ut_hours` hours UT.
 ///
 /// Pure formula check: range limits are enforced by the public entry points.
-#[allow(dead_code)] // consumed by later tasks
 pub(crate) fn julian_day(date: Date, ut_hours: f64) -> f64 {
     let (mut y, mut m) = (i32::from(date.year()), i32::from(date.month()));
     if m <= 2 {
@@ -19,7 +18,6 @@ pub(crate) fn julian_day(date: Date, ut_hours: f64) -> f64 {
 }
 
 /// Julian centuries since J2000.0 (JD 2451545.0).
-#[allow(dead_code)] // consumed by later tasks
 pub(crate) fn julian_century(jd: f64) -> f64 {
     (jd - 2_451_545.0) / 36_525.0
 }

@@ -1,0 +1,155 @@
+//! Solar transit, hour-angle events and Asr (Meeus, chapter 15).
+//!
+//! The Sun's position is computed at 0h UT of the previous, current and next
+//! day and interpolated with Meeus eq. 3.3. ΔT is taken as zero (see
+//! [`super::sun`]). Times are UT hours relative to 0h UT of the date; they may
+//! fall outside [0, 24) when the local solar day straddles a UTC midnight.
+
+use jiff::civil::Date;
+
+use super::julian::julian_day;
+use super::sun::sun_position;
+
+/// Rate of sidereal time, degrees per mean solar day (Meeus eq. 15.2).
+const SIDEREAL_RATE: f64 = 360.985_647;
+
+/// Altitude of the Sun's centre at sunrise and sunset, in degrees: standard
+/// refraction and semi-diameter (0.833°), lowered by the horizon dip
+/// 0.0347·√h when `use_elevation` is set and the elevation `h` (metres) is
+/// positive.
+pub(crate) fn standard_horizon_deg(elevation_m: f64, use_elevation: bool) -> f64 {
+    let dip = if use_elevation && elevation_m > 0.0 {
+        0.0347 * elevation_m.sqrt()
+    } else {
+        0.0
+    };
+    -0.833 - dip
+}
+
+/// Solar data for one civil date at one place.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SolarDay {
+    latitude_deg: f64,
+    /// Positive east.
+    longitude_deg: f64,
+    /// Apparent sidereal time at Greenwich at 0h UT of the date.
+    sidereal_deg: f64,
+    /// Right ascension at 0h UT of the previous, current and next day,
+    /// unwrapped so the three values are continuous.
+    right_ascension_deg: [f64; 3],
+    /// Declination at 0h UT of the previous, current and next day.
+    declination_deg: [f64; 3],
+    /// Transit as a fraction of a day from 0h UT of the date.
+    transit_day: f64,
+}
+
+impl SolarDay {
+    /// Solar data for `date` at the given latitude and longitude (degrees,
+    /// longitude positive east).
+    pub(crate) fn new(date: Date, latitude_deg: f64, longitude_deg: f64) -> Self {
+        let jd = julian_day(date, 0.0);
+        let [prev, cur, next] = [jd - 1.0, jd, jd + 1.0].map(sun_position);
+        let ra = cur.right_ascension_deg;
+        let mut day = Self {
+            latitude_deg,
+            longitude_deg,
+            sidereal_deg: cur.apparent_sidereal_deg,
+            right_ascension_deg: [
+                ra + wrap_180(prev.right_ascension_deg - ra),
+                ra,
+                ra + wrap_180(next.right_ascension_deg - ra),
+            ],
+            declination_deg: [
+                prev.declination_deg,
+                cur.declination_deg,
+                next.declination_deg,
+            ],
+            transit_day: 0.0,
+        };
+        // Eq. 15.1 with longitude positive east, taken as the transit nearest
+        // to local mean noon so the local solar day stays together.
+        let estimate = (ra - longitude_deg - day.sidereal_deg) / 360.0;
+        let mean_noon = 0.5 - longitude_deg / 360.0;
+        let mut m = estimate - (estimate - mean_noon).round();
+        for _ in 0..3 {
+            m -= wrap_180(day.hour_angle(m)) / 360.0;
+        }
+        day.transit_day = m;
+        day
+    }
+
+    /// Solar transit (local apparent noon) in UT hours.
+    pub(crate) fn transit_utc_hours(&self) -> f64 {
+        self.transit_day * 24.0
+    }
+
+    /// UT hours at which the Sun's centre reaches `altitude_deg`, before or
+    /// after transit. Returns `None` when the Sun does not reach that
+    /// altitude on this day (|cos H| > 1).
+    pub(crate) fn time_at_altitude(&self, altitude_deg: f64, after_transit: bool) -> Option<f64> {
+        let (sin_lat, cos_lat) = self.latitude_deg.to_radians().sin_cos();
+        let sin_alt = altitude_deg.to_radians().sin();
+        let sign = if after_transit { 1.0 } else { -1.0 };
+        let mut m = self.transit_day;
+        // Fixed-point refinement of Meeus' m1/m2: the hour angle at m must
+        // equal the hour angle H0 for the declination interpolated at m.
+        for _ in 0..5 {
+            let (sin_dec, cos_dec) = self.declination(m).to_radians().sin_cos();
+            let cos_h = (sin_alt - sin_lat * sin_dec) / (cos_lat * cos_dec);
+            if cos_h.is_nan() || cos_h.abs() > 1.0 {
+                return None;
+            }
+            let target = sign * cos_h.acos().to_degrees();
+            // Hour angle kept continuous with the elapsed time since transit.
+            let expected = (m - self.transit_day) * SIDEREAL_RATE;
+            let current = expected + wrap_180(self.hour_angle(m) - expected);
+            m += (target - current) / SIDEREAL_RATE;
+        }
+        let hours = m * 24.0;
+        (hours.is_finite() && (-24.0..=48.0).contains(&hours)).then_some(hours)
+    }
+
+    /// Asr in UT hours: the afternoon time when an object's shadow equals
+    /// `shadow_factor` times its length plus its shadow length at noon.
+    /// Returns `None` when the Sun does not reach that altitude.
+    pub(crate) fn asr_utc_hours(&self, shadow_factor: f64) -> Option<f64> {
+        let noon_zenith = (self.latitude_deg - self.declination(self.transit_day)).abs();
+        if noon_zenith.is_nan()
+            || noon_zenith >= 90.0
+            || shadow_factor.is_nan()
+            || shadow_factor <= 0.0
+        {
+            return None;
+        }
+        let altitude = (1.0 / (shadow_factor + noon_zenith.to_radians().tan()))
+            .atan()
+            .to_degrees();
+        self.time_at_altitude(altitude, true)
+    }
+
+    /// Local hour angle of the Sun (degrees, unnormalised) at `m` days
+    /// after 0h UT of the date.
+    fn hour_angle(&self, m: f64) -> f64 {
+        self.sidereal_deg + SIDEREAL_RATE * m + self.longitude_deg - self.right_ascension(m)
+    }
+
+    fn right_ascension(&self, m: f64) -> f64 {
+        interpolate(self.right_ascension_deg, m)
+    }
+
+    fn declination(&self, m: f64) -> f64 {
+        interpolate(self.declination_deg, m)
+    }
+}
+
+/// Meeus eq. 3.3: three tabular values one day apart, centre at n = 0.
+fn interpolate([y1, y2, y3]: [f64; 3], n: f64) -> f64 {
+    let a = y2 - y1;
+    let b = y3 - y2;
+    y2 + n / 2.0 * (a + b + n * (b - a))
+}
+
+/// Reduces an angle to [-180, 180).
+fn wrap_180(degrees: f64) -> f64 {
+    (degrees + 180.0).rem_euclid(360.0) - 180.0
+}
