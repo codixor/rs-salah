@@ -1,10 +1,15 @@
 //! Prayer times and qibla calculations built on `jiff`.
 #![forbid(unsafe_code)]
 
-#[allow(dead_code)] // wired into the public API by Task 4
 mod astro;
 mod coords;
 mod error;
+mod method;
+mod params;
+mod times;
 
 pub use coords::Coordinates;
 pub use error::Error;
+pub use method::{IshaRule, MaghribRule, Method, MethodParams, MidnightMode};
+pub use params::{Adjustments, HighLatitudeRule, Madhab, Params, PolarRule, Rounding, Shafaq};
+pub use times::{Prayer, PrayerTimes, Reason, TimeStatus};

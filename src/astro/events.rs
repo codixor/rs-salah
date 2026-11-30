@@ -114,7 +114,7 @@ impl SolarDay {
     /// `shadow_factor` times its length plus its shadow length at noon.
     /// Returns `None` when the Sun does not reach that altitude.
     pub(crate) fn asr_utc_hours(&self, shadow_factor: f64) -> Option<f64> {
-        let noon_zenith = (self.latitude_deg - self.declination(self.transit_day)).abs();
+        let noon_zenith = 90.0 - self.noon_altitude_deg();
         if noon_zenith.is_nan()
             || noon_zenith >= 90.0
             || shadow_factor.is_nan()
@@ -126,6 +126,11 @@ impl SolarDay {
             .atan()
             .to_degrees();
         self.time_at_altitude(altitude, true)
+    }
+
+    /// Altitude of the Sun's centre at transit, in degrees (no refraction).
+    pub(crate) fn noon_altitude_deg(&self) -> f64 {
+        90.0 - (self.latitude_deg - self.declination(self.transit_day)).abs()
     }
 
     /// Local hour angle of the Sun (degrees, unnormalised) at `m` days

@@ -4,6 +4,7 @@ use std::fmt;
 
 /// Errors returned by `rs-salah`.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// Latitude or longitude is not finite, or latitude is outside [-90, 90].
     InvalidCoordinates,

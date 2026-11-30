@@ -56,3 +56,37 @@ fn error_display() {
     assert!(Error::TimeZone("bad".into()).to_string().contains("bad"));
     let _: &dyn std::error::Error = &Error::UnsupportedDate;
 }
+
+#[test]
+fn in_range_longitudes_round_trip_exactly() {
+    for lon in [
+        10.1815,
+        -73.5673,
+        179.9999,
+        -179.9999,
+        0.1 + 0.2,
+        151.2093,
+        -0.1278,
+    ] {
+        assert_eq!(
+            Coordinates::new(0.0, lon).unwrap().longitude(),
+            lon,
+            "{lon}"
+        );
+    }
+    // A sweep of arbitrary values: none may be perturbed by the wrap.
+    for i in 0..36_000 {
+        let lon = -179.995 + f64::from(i) * 0.009_999_7;
+        assert_eq!(
+            Coordinates::new(0.0, lon).unwrap().longitude(),
+            lon,
+            "{lon}"
+        );
+    }
+}
+
+#[test]
+fn poles_are_accepted() {
+    assert_eq!(Coordinates::new(90.0, 0.0).unwrap().latitude(), 90.0);
+    assert_eq!(Coordinates::new(-90.0, 0.0).unwrap().latitude(), -90.0);
+}

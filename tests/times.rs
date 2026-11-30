@@ -1,0 +1,295 @@
+#![allow(clippy::unwrap_used)]
+use jiff::ZonedDateTime as Zoned;
+use jiff::civil::{Date, date};
+use jiff::tz::{Offset, TimeZone};
+use proptest::prelude::*;
+use rs_salah::{
+    Coordinates, Error, Madhab, Method, Params, Prayer, PrayerTimes, Reason, Rounding, TimeStatus,
+};
+
+fn tz(name: &str) -> TimeZone {
+    TimeZone::get(name).unwrap()
+}
+
+fn times(d: Date, lat: f64, lon: f64, zone: &TimeZone, params: &Params) -> PrayerTimes {
+    let coords = Coordinates::new(lat, lon).unwrap();
+    PrayerTimes::compute(d, &coords, zone, params).unwrap()
+}
+
+fn secs(z: &Zoned) -> i64 {
+    z.timestamp().as_second()
+}
+
+/// Minutes after local midnight of the wall-clock time.
+fn wall_minutes(z: &Zoned) -> i64 {
+    i64::from(z.hour()) * 60 + i64::from(z.minute())
+}
+
+const ORDER: [Prayer; 8] = [
+    Prayer::Fajr,
+    Prayer::Sunrise,
+    Prayer::Dhuhr,
+    Prayer::Asr,
+    Prayer::Sunset,
+    Prayer::Maghrib,
+    Prayer::Isha,
+    Prayer::Midnight,
+];
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(400))]
+    #[test]
+    fn order_invariant(
+        lat in -55.0f64..=55.0,
+        lon in -180.0f64..180.0,
+        // 1900-01-01 ..= 2200-12-30, so the next day is supported too.
+        day in 0i32..109_572,
+        method in 0usize..Method::ALL.len(),
+        hanafi in any::<bool>(),
+    ) {
+        let d = date(1900, 1, 1).checked_add(jiff::Span::new().days(day)).unwrap();
+        let zone = TimeZone::fixed(Offset::from_seconds((lon / 15.0).round() as i32 * 3600).unwrap());
+        let mut params = Params::new(Method::ALL[method]);
+        params.rounding = Rounding::None;
+        if hanafi { params.madhab = Madhab::Hanafi; }
+        let t = times(d, lat, lon, &zone, &params);
+        let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
+        if let Some(v) = all {
+            for (i, w) in v.windows(2).enumerate() {
+                // Above 45° the uncorrected Isha can pass the night's midpoint
+                // (e.g. ISNA 15° at 51° N in June); placing it inside the night
+                // is the high-latitude rules' job.
+                if ORDER[i] == Prayer::Isha && lat.abs() > 45.0 {
+                    continue;
+                }
+                if ORDER[i] == Prayer::Sunset {
+                    prop_assert!(w[0] <= w[1], "{:?} {:?}", ORDER[i], v);
+                } else {
+                    prop_assert!(w[0] < w[1], "{:?} {:?}", ORDER[i], v);
+                }
+            }
+            let next = times(d.tomorrow().unwrap(), lat, lon, &zone, &params);
+            if let (Some(last), Some(fajr)) = (t.get(Prayer::LastThird), next.get(Prayer::Fajr)) {
+                prop_assert!(v[7] < secs(last) && secs(last) < secs(fajr));
+            }
+        }
+    }
+}
+
+#[test]
+fn hanafi_later() {
+    let zone = tz("Africa/Tunis");
+    let shafi = Params::new(Method::Mwl);
+    let mut hanafi = shafi;
+    hanafi.madhab = Madhab::Hanafi;
+    for d in [date(2026, 1, 15), date(2026, 6, 21)] {
+        let a = times(d, 36.8065, 10.1815, &zone, &shafi);
+        let b = times(d, 36.8065, 10.1815, &zone, &hanafi);
+        assert!(b.get(Prayer::Asr).unwrap() > a.get(Prayer::Asr).unwrap());
+        assert_eq!(a.get(Prayer::Dhuhr), b.get(Prayer::Dhuhr));
+    }
+}
+
+#[test]
+fn umm_al_qura_ramadan() {
+    let zone = tz("Asia/Riyadh");
+    let mut params = Params::new(Method::UmmAlQura);
+    let d = date(2026, 3, 1);
+    let gap = |p: &Params| {
+        let t = times(d, 21.4225, 39.8262, &zone, p);
+        secs(t.get(Prayer::Isha).unwrap()) - secs(t.get(Prayer::Maghrib).unwrap())
+    };
+    assert_eq!(gap(&params), 90 * 60);
+    params.ramadan = true;
+    assert_eq!(gap(&params), 120 * 60);
+}
+
+#[test]
+fn rounding() {
+    let zone = tz("Africa/Tunis");
+    let mut exact = Params::new(Method::Mwl);
+    exact.rounding = Rounding::None;
+    let mut nearest = exact;
+    nearest.rounding = Rounding::Nearest;
+    let mut up = exact;
+    up.rounding = Rounding::Up;
+    let (mut saw_29, mut saw_30, mut saw_kept) = (false, false, false);
+    let mut d = date(2026, 1, 1);
+    while d.year() == 2026 {
+        let [e, n, u] = [&exact, &nearest, &up].map(|p| times(d, 36.8065, 10.1815, &zone, p));
+        for p in ORDER {
+            let (e, n, u) = (e.get(p).unwrap(), n.get(p).unwrap(), u.get(p).unwrap());
+            let s = i64::from(e.second());
+            assert_eq!(e.subsec_nanosecond(), 0);
+            saw_kept |= s != 0;
+            saw_29 |= s == 29;
+            saw_30 |= s == 30;
+            let floor = secs(e) - s;
+            let ceil = if s == 0 { floor } else { floor + 60 };
+            assert_eq!(
+                secs(n),
+                if s >= 30 { floor + 60 } else { floor },
+                "{p:?} {e}"
+            );
+            assert_eq!(secs(u), ceil, "{p:?} {e}");
+            assert_eq!((n.second(), u.second()), (0, 0));
+        }
+        d = d.tomorrow().unwrap();
+    }
+    assert!(saw_29 && saw_30 && saw_kept);
+}
+
+#[test]
+fn dst_days() {
+    let mut params = Params::new(Method::Mwl);
+    params.rounding = Rounding::None;
+    // Dhuhr's wall-clock time jumps by the DST change, and nothing panics.
+    for (zone, lat, lon, d, jump) in [
+        ("Europe/Paris", 48.8566, 2.3522, date(2027, 3, 28), 60),
+        ("Europe/Paris", 48.8566, 2.3522, date(2027, 10, 31), -60),
+        ("America/Toronto", 43.6532, -79.3832, date(2027, 3, 14), 60),
+        ("America/Toronto", 43.6532, -79.3832, date(2027, 11, 7), -60),
+    ] {
+        let zone = tz(zone);
+        let before = times(d.yesterday().unwrap(), lat, lon, &zone, &params);
+        let on = times(d, lat, lon, &zone, &params);
+        let shift = wall_minutes(on.get(Prayer::Dhuhr).unwrap())
+            - wall_minutes(before.get(Prayer::Dhuhr).unwrap());
+        assert!((shift - jump).abs() <= 1, "{d}: {shift}");
+        for p in ORDER {
+            let z = on.get(p).unwrap();
+            assert_eq!(z.offset(), zone.to_offset(z.timestamp()));
+            if p != Prayer::Midnight {
+                assert_eq!(z.date(), d, "{p:?}");
+            }
+        }
+    }
+    // Half- and three-quarter-hour offsets: Dhuhr near 12:00 mean solar time.
+    for (zone, lat, lon, offset_min) in [
+        ("Asia/Kolkata", 28.6139, 77.209, 330),
+        ("Asia/Kathmandu", 27.7172, 85.324, 345),
+    ] {
+        let zone = tz(zone);
+        let t = times(date(2027, 3, 28), lat, lon, &zone, &params);
+        let dhuhr = t.get(Prayer::Dhuhr).unwrap();
+        assert_eq!(dhuhr.offset().seconds(), offset_min * 60);
+        let mean_noon = 720.0 - lon * 4.0 + f64::from(offset_min);
+        assert!(
+            (wall_minutes(dhuhr) as f64 - mean_noon).abs() < 17.0,
+            "{dhuhr}"
+        );
+    }
+    // Apia skipped 2011-12-30 entirely; local noon resolves compatibly.
+    let zone = tz("Pacific/Apia");
+    let coords = Coordinates::new(-13.8333, -171.7667).unwrap();
+    assert!(PrayerTimes::compute(date(2011, 12, 30), &coords, &zone, &params).is_ok());
+}
+
+#[test]
+fn isha_after_midnight() {
+    let d = date(2026, 6, 21);
+    let check = |t: &PrayerTimes| {
+        let dhuhr = t.get(Prayer::Dhuhr).unwrap();
+        assert_eq!(dhuhr.date(), d);
+        match t.get(Prayer::Isha) {
+            Some(isha) => {
+                assert!(isha > t.get(Prayer::Maghrib).unwrap());
+                assert!(isha.date() == d || isha.date() == d.tomorrow().unwrap());
+            }
+            None => assert!(matches!(t.status(Prayer::Isha), TimeStatus::Unavailable(_))),
+        }
+    };
+    let london = tz("Europe/London");
+    let karachi = times(d, 51.5074, -0.1278, &london, &Params::new(Method::Karachi));
+    check(&karachi);
+    assert_eq!(
+        karachi.status(Prayer::Isha),
+        TimeStatus::Unavailable(Reason::SunNeverReachesAngle)
+    );
+    // Paris with ISNA 15°: Isha exists and falls after local midnight.
+    let paris = times(
+        d,
+        48.8566,
+        2.3522,
+        &tz("Europe/Paris"),
+        &Params::new(Method::Isna),
+    );
+    check(&paris);
+    assert_eq!(paris.get(Prayer::Isha).unwrap().date(), date(2026, 6, 22));
+    assert_eq!(paris.status(Prayer::Isha), TimeStatus::Computed);
+    // East of UTC, Fajr's UTC instant is on the previous UTC day; west of
+    // UTC, Isha's is on the next. Local dates stay on `d`.
+    for (zone, lat, lon) in [
+        ("Asia/Tokyo", 35.6762, 139.6503),
+        ("America/Los_Angeles", 34.0522, -118.2437),
+    ] {
+        let t = times(d, lat, lon, &tz(zone), &Params::new(Method::Mwl));
+        for p in &ORDER[..7] {
+            assert_eq!(t.get(*p).unwrap().date(), d, "{zone} {p:?}");
+        }
+        assert_eq!(t.date(), d);
+    }
+}
+
+#[test]
+fn adjustments() {
+    let zone = tz("Africa/Tunis");
+    let base = Params::new(Method::Mwl);
+    let mut moved = base;
+    moved.extra.fajr = 2;
+    let d = date(2026, 4, 10);
+    let a = times(d, 36.8065, 10.1815, &zone, &base);
+    let b = times(d, 36.8065, 10.1815, &zone, &moved);
+    assert_eq!(
+        secs(b.get(Prayer::Fajr).unwrap()) - secs(a.get(Prayer::Fajr).unwrap()),
+        120
+    );
+    assert_eq!(a.get(Prayer::Sunrise), b.get(Prayer::Sunrise));
+}
+
+#[test]
+fn supported_date_range() {
+    let coords = Coordinates::new(36.8, 10.18).unwrap();
+    let zone = tz("Africa/Tunis");
+    let params = Params::new(Method::Mwl);
+    for d in [date(1900, 1, 1), date(2200, 12, 31)] {
+        assert!(
+            PrayerTimes::compute(d, &coords, &zone, &params).is_ok(),
+            "{d}"
+        );
+    }
+    for d in [date(1899, 12, 31), date(2201, 1, 1)] {
+        assert_eq!(
+            PrayerTimes::compute(d, &coords, &zone, &params).err(),
+            Some(Error::UnsupportedDate)
+        );
+    }
+}
+
+#[test]
+fn method_ids_round_trip() {
+    for &m in Method::ALL {
+        assert_eq!(Method::from_id(m.id()), Some(m));
+    }
+    assert_eq!(Method::from_id("nope"), None);
+    assert_eq!(Params::new(Method::Custom).method, Method::Mwl.params());
+}
+
+#[test]
+fn polar_statuses_are_reasons() {
+    let params = Params::new(Method::Mwl);
+    let zone = tz("Europe/Oslo");
+    // Longyearbyen: midnight sun in June, polar night in December.
+    let summer = times(date(2026, 6, 21), 78.2232, 15.6267, &zone, &params);
+    assert_eq!(
+        summer.status(Prayer::Sunset),
+        TimeStatus::Unavailable(Reason::SunNeverSets)
+    );
+    assert!(summer.get(Prayer::Dhuhr).is_some());
+    let winter = times(date(2026, 12, 21), 78.2232, 15.6267, &zone, &params);
+    assert_eq!(
+        winter.status(Prayer::Sunrise),
+        TimeStatus::Unavailable(Reason::SunNeverRises)
+    );
+    assert_eq!(winter.get(Prayer::Sunrise), None);
+}

@@ -17,8 +17,12 @@ impl Coordinates {
         if !(latitude.is_finite() && longitude.is_finite()) || latitude.abs() > 90.0 {
             return Err(Error::InvalidCoordinates);
         }
-        let wrapped = (longitude + 180.0).rem_euclid(360.0) - 180.0;
-        let longitude = if wrapped == -180.0 { 180.0 } else { wrapped };
+        let longitude = if longitude > -180.0 && longitude <= 180.0 {
+            longitude
+        } else {
+            let wrapped = (longitude + 180.0).rem_euclid(360.0) - 180.0;
+            if wrapped == -180.0 { 180.0 } else { wrapped }
+        };
         Ok(Self {
             latitude,
             longitude,
