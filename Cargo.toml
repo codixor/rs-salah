@@ -1,0 +1,18 @@
+[package]
+name = "rs-salah"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Prayer times, qibla and related calculations built on jiff"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/codixor/rs-salah"
+readme = "README.md"
+keywords = ["salah", "prayer", "islam", "adhan", "qibla"]
+categories = ["date-and-time", "science"]
+
+[dependencies]
+jiff = "1"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
