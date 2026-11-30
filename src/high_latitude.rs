@@ -5,7 +5,7 @@
 //! at its sunset. Times are UT seconds since the Unix epoch.
 
 use crate::params::HighLatitudeRule;
-use crate::times::{Event, Reason, TimeStatus};
+use crate::times::{Event, Reason, TimeStatus, Timed};
 
 /// A night: sunset and the next sunrise, UT seconds.
 #[derive(Debug, Clone, Copy)]
@@ -57,10 +57,10 @@ fn portion(rule: HighLatitudeRule, angle_deg: Option<f64>) -> Option<f64> {
 /// ends and `angle_deg` the Fajr angle.
 pub(crate) fn fajr(
     rule: HighLatitudeRule,
-    raw: (Event, TimeStatus),
+    raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: f64,
-) -> (Event, TimeStatus) {
+) -> Timed {
     let Ok(night) = night else { return raw };
     if rule == HighLatitudeRule::Automatic {
         // Missing, or in the first half of the night where it would meet Isha.
@@ -84,11 +84,11 @@ pub(crate) fn fajr(
 /// the night's middle measured to the next Fajr.
 pub(crate) fn isha(
     rule: HighLatitudeRule,
-    raw: (Event, TimeStatus),
+    raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: Option<f64>,
     midnight: Event,
-) -> (Event, TimeStatus) {
+) -> Timed {
     let Ok(night) = night else { return raw };
     if rule == HighLatitudeRule::Automatic {
         // Missing, or not before Midnight.
@@ -108,7 +108,8 @@ pub(crate) fn isha(
     }
 }
 
-fn seventh(t: f64) -> (Event, TimeStatus) {
+/// `t`, as set by the seventh of the night.
+pub(crate) fn seventh(t: f64) -> Timed {
     (
         Ok(t),
         TimeStatus::Adjusted(HighLatitudeRule::SeventhOfNight),

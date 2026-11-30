@@ -1,7 +1,7 @@
 {
  "source": "Moonsighting Committee Worldwide prayer timetable, https://www.moonsighting.com/pray.php (table endpoint praytable.php; method 0 = Hanafi Shafaq General, 1 = Hanafi Shafaq Abyad, 2 = Shafi'i Shafaq Ahmer)",
  "fetched": "2026-11-30",
- "note": "Local wall-clock times, 24-hour, as printed by the site. Dhuhr includes the committee's 5 min after zenith and Maghrib its 3 min after sunset.",
+ "note": "Local wall-clock times as printed by the site (24-hour), with the local date: a Maghrib or Isha printed before that row's Dhuhr is after local midnight. Dhuhr includes the committee's 5 min after zenith and Maghrib its 3 min after sunset. Reykjavik and Fairbanks cover days over 18 h and under 6 h above 60 degrees.",
  "cases": [
   {
    "city": "london",
@@ -12,12 +12,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=0&both=false&time=0",
-   "fajr": "06:20",
-   "sunrise": "08:00",
-   "dhuhr": "12:15",
-   "asr": "14:33",
-   "maghrib": "16:24",
-   "isha": "17:54"
+   "fajr": "2026-01-15T06:20",
+   "sunrise": "2026-01-15T08:00",
+   "dhuhr": "2026-01-15T12:15",
+   "asr": "2026-01-15T14:33",
+   "maghrib": "2026-01-15T16:24",
+   "isha": "2026-01-15T17:54"
   },
   {
    "city": "london",
@@ -28,12 +28,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=0&both=false&time=0",
-   "fajr": "02:43",
-   "sunrise": "04:43",
-   "dhuhr": "13:07",
-   "asr": "18:40",
-   "maghrib": "21:25",
-   "isha": "22:42"
+   "fajr": "2026-06-21T02:43",
+   "sunrise": "2026-06-21T04:43",
+   "dhuhr": "2026-06-21T13:07",
+   "asr": "2026-06-21T18:40",
+   "maghrib": "2026-06-21T21:25",
+   "isha": "2026-06-21T22:42"
   },
   {
    "city": "london",
@@ -44,12 +44,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=0&both=false&time=0",
-   "fajr": "05:49",
-   "sunrise": "07:24",
-   "dhuhr": "12:51",
-   "asr": "16:16",
-   "maghrib": "18:10",
-   "isha": "19:30"
+   "fajr": "2026-10-15T05:49",
+   "sunrise": "2026-10-15T07:24",
+   "dhuhr": "2026-10-15T12:51",
+   "asr": "2026-10-15T16:16",
+   "maghrib": "2026-10-15T18:10",
+   "isha": "2026-10-15T19:30"
   },
   {
    "city": "london",
@@ -60,12 +60,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=1&both=false&time=0",
-   "fajr": "06:20",
-   "sunrise": "08:00",
-   "dhuhr": "12:15",
-   "asr": "14:33",
-   "maghrib": "16:24",
-   "isha": "17:55"
+   "fajr": "2026-01-15T06:20",
+   "sunrise": "2026-01-15T08:00",
+   "dhuhr": "2026-01-15T12:15",
+   "asr": "2026-01-15T14:33",
+   "maghrib": "2026-01-15T16:24",
+   "isha": "2026-01-15T17:55"
   },
   {
    "city": "london",
@@ -76,12 +76,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=1&both=false&time=0",
-   "fajr": "02:43",
-   "sunrise": "04:43",
-   "dhuhr": "13:07",
-   "asr": "18:40",
-   "maghrib": "21:25",
-   "isha": "23:52"
+   "fajr": "2026-06-21T02:43",
+   "sunrise": "2026-06-21T04:43",
+   "dhuhr": "2026-06-21T13:07",
+   "asr": "2026-06-21T18:40",
+   "maghrib": "2026-06-21T21:25",
+   "isha": "2026-06-21T23:52"
   },
   {
    "city": "london",
@@ -92,12 +92,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=1&both=false&time=0",
-   "fajr": "05:49",
-   "sunrise": "07:24",
-   "dhuhr": "12:51",
-   "asr": "16:16",
-   "maghrib": "18:10",
-   "isha": "19:33"
+   "fajr": "2026-10-15T05:49",
+   "sunrise": "2026-10-15T07:24",
+   "dhuhr": "2026-10-15T12:51",
+   "asr": "2026-10-15T16:16",
+   "maghrib": "2026-10-15T18:10",
+   "isha": "2026-10-15T19:33"
   },
   {
    "city": "london",
@@ -108,12 +108,12 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=2&both=false&time=0",
-   "fajr": "06:20",
-   "sunrise": "08:00",
-   "dhuhr": "12:15",
-   "asr": "14:01",
-   "maghrib": "16:24",
-   "isha": "17:33"
+   "fajr": "2026-01-15T06:20",
+   "sunrise": "2026-01-15T08:00",
+   "dhuhr": "2026-01-15T12:15",
+   "asr": "2026-01-15T14:01",
+   "maghrib": "2026-01-15T16:24",
+   "isha": "2026-01-15T17:33"
   },
   {
    "city": "london",
@@ -124,12 +124,12 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=2&both=false&time=0",
-   "fajr": "02:43",
-   "sunrise": "04:43",
-   "dhuhr": "13:07",
-   "asr": "17:25",
-   "maghrib": "21:25",
-   "isha": "22:41"
+   "fajr": "2026-06-21T02:43",
+   "sunrise": "2026-06-21T04:43",
+   "dhuhr": "2026-06-21T13:07",
+   "asr": "2026-06-21T17:25",
+   "maghrib": "2026-06-21T21:25",
+   "isha": "2026-06-21T22:41"
   },
   {
    "city": "london",
@@ -140,12 +140,12 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Europe/London&lat=51.5074&lon=-0.1278&method=2&both=false&time=0",
-   "fajr": "05:49",
-   "sunrise": "07:24",
-   "dhuhr": "12:51",
-   "asr": "15:33",
-   "maghrib": "18:10",
-   "isha": "19:08"
+   "fajr": "2026-10-15T05:49",
+   "sunrise": "2026-10-15T07:24",
+   "dhuhr": "2026-10-15T12:51",
+   "asr": "2026-10-15T15:33",
+   "maghrib": "2026-10-15T18:10",
+   "isha": "2026-10-15T19:08"
   },
   {
    "city": "karachi",
@@ -156,12 +156,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=0&both=false&time=0",
-   "fajr": "05:58",
-   "sunrise": "07:19",
-   "dhuhr": "12:46",
-   "asr": "16:28",
-   "maghrib": "18:07",
-   "isha": "19:24"
+   "fajr": "2026-01-15T05:58",
+   "sunrise": "2026-01-15T07:19",
+   "dhuhr": "2026-01-15T12:46",
+   "asr": "2026-01-15T16:28",
+   "maghrib": "2026-01-15T18:07",
+   "isha": "2026-01-15T19:24"
   },
   {
    "city": "karachi",
@@ -172,12 +172,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=0&both=false&time=0",
-   "fajr": "04:14",
-   "sunrise": "05:43",
-   "dhuhr": "12:39",
-   "asr": "17:16",
-   "maghrib": "19:27",
-   "isha": "20:42"
+   "fajr": "2026-06-21T04:14",
+   "sunrise": "2026-06-21T05:43",
+   "dhuhr": "2026-06-21T12:39",
+   "asr": "2026-06-21T17:16",
+   "maghrib": "2026-06-21T19:27",
+   "isha": "2026-06-21T20:42"
   },
   {
    "city": "karachi",
@@ -188,12 +188,12 @@
    "shafaq": "general",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=0&both=false&time=0",
-   "fajr": "05:14",
-   "sunrise": "06:30",
-   "dhuhr": "12:23",
-   "asr": "16:28",
-   "maghrib": "18:08",
-   "isha": "19:21"
+   "fajr": "2026-10-15T05:14",
+   "sunrise": "2026-10-15T06:30",
+   "dhuhr": "2026-10-15T12:23",
+   "asr": "2026-10-15T16:28",
+   "maghrib": "2026-10-15T18:08",
+   "isha": "2026-10-15T19:21"
   },
   {
    "city": "karachi",
@@ -204,12 +204,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=1&both=false&time=0",
-   "fajr": "05:58",
-   "sunrise": "07:19",
-   "dhuhr": "12:46",
-   "asr": "16:28",
-   "maghrib": "18:07",
-   "isha": "19:24"
+   "fajr": "2026-01-15T05:58",
+   "sunrise": "2026-01-15T07:19",
+   "dhuhr": "2026-01-15T12:46",
+   "asr": "2026-01-15T16:28",
+   "maghrib": "2026-01-15T18:07",
+   "isha": "2026-01-15T19:24"
   },
   {
    "city": "karachi",
@@ -220,12 +220,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=1&both=false&time=0",
-   "fajr": "04:14",
-   "sunrise": "05:43",
-   "dhuhr": "12:39",
-   "asr": "17:16",
-   "maghrib": "19:27",
-   "isha": "20:53"
+   "fajr": "2026-06-21T04:14",
+   "sunrise": "2026-06-21T05:43",
+   "dhuhr": "2026-06-21T12:39",
+   "asr": "2026-06-21T17:16",
+   "maghrib": "2026-06-21T19:27",
+   "isha": "2026-06-21T20:53"
   },
   {
    "city": "karachi",
@@ -236,12 +236,12 @@
    "shafaq": "abyad",
    "madhab": "hanafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=1&both=false&time=0",
-   "fajr": "05:14",
-   "sunrise": "06:30",
-   "dhuhr": "12:23",
-   "asr": "16:28",
-   "maghrib": "18:08",
-   "isha": "19:21"
+   "fajr": "2026-10-15T05:14",
+   "sunrise": "2026-10-15T06:30",
+   "dhuhr": "2026-10-15T12:23",
+   "asr": "2026-10-15T16:28",
+   "maghrib": "2026-10-15T18:08",
+   "isha": "2026-10-15T19:21"
   },
   {
    "city": "karachi",
@@ -252,12 +252,12 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=2&both=false&time=0",
-   "fajr": "05:58",
-   "sunrise": "07:19",
-   "dhuhr": "12:46",
-   "asr": "15:44",
-   "maghrib": "18:07",
-   "isha": "19:11"
+   "fajr": "2026-01-15T05:58",
+   "sunrise": "2026-01-15T07:19",
+   "dhuhr": "2026-01-15T12:46",
+   "asr": "2026-01-15T15:44",
+   "maghrib": "2026-01-15T18:07",
+   "isha": "2026-01-15T19:11"
   },
   {
    "city": "karachi",
@@ -268,12 +268,12 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=2&both=false&time=0",
-   "fajr": "04:14",
-   "sunrise": "05:43",
-   "dhuhr": "12:39",
-   "asr": "15:55",
-   "maghrib": "19:27",
-   "isha": "20:35"
+   "fajr": "2026-06-21T04:14",
+   "sunrise": "2026-06-21T05:43",
+   "dhuhr": "2026-06-21T12:39",
+   "asr": "2026-06-21T15:55",
+   "maghrib": "2026-06-21T19:27",
+   "isha": "2026-06-21T20:35"
   },
   {
    "city": "karachi",
@@ -284,12 +284,108 @@
    "shafaq": "ahmer",
    "madhab": "shafi",
    "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Asia/Karachi&lat=24.8607&lon=67.0011&method=2&both=false&time=0",
-   "fajr": "05:14",
-   "sunrise": "06:30",
-   "dhuhr": "12:23",
-   "asr": "15:37",
-   "maghrib": "18:08",
-   "isha": "19:07"
+   "fajr": "2026-10-15T05:14",
+   "sunrise": "2026-10-15T06:30",
+   "dhuhr": "2026-10-15T12:23",
+   "asr": "2026-10-15T15:37",
+   "maghrib": "2026-10-15T18:08",
+   "isha": "2026-10-15T19:07"
+  },
+  {
+   "city": "reykjavik",
+   "latitude": 64.1466,
+   "longitude": -21.9426,
+   "tz": "Atlantic/Reykjavik",
+   "date": "2026-06-21",
+   "shafaq": "general",
+   "madhab": "hanafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Atlantic/Reykjavik&lat=64.1466&lon=-21.9426&method=0&both=false&time=0",
+   "fajr": "2026-06-21T02:31",
+   "sunrise": "2026-06-21T02:55",
+   "dhuhr": "2026-06-21T13:35",
+   "asr": "2026-06-21T19:46",
+   "maghrib": "2026-06-22T00:07",
+   "isha": "2026-06-22T00:28"
+  },
+  {
+   "city": "reykjavik",
+   "latitude": 64.1466,
+   "longitude": -21.9426,
+   "tz": "Atlantic/Reykjavik",
+   "date": "2026-12-21",
+   "shafaq": "general",
+   "madhab": "hanafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Atlantic/Reykjavik&lat=64.1466&lon=-21.9426&method=0&both=false&time=0",
+   "fajr": "2026-12-21T09:34",
+   "sunrise": "2026-12-21T11:22",
+   "dhuhr": "2026-12-21T13:31",
+   "asr": "2026-12-21T13:55",
+   "maghrib": "2026-12-21T15:33",
+   "isha": "2026-12-21T17:14"
+  },
+  {
+   "city": "reykjavik",
+   "latitude": 64.1466,
+   "longitude": -21.9426,
+   "tz": "Atlantic/Reykjavik",
+   "date": "2026-06-21",
+   "shafaq": "ahmer",
+   "madhab": "shafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Atlantic/Reykjavik&lat=64.1466&lon=-21.9426&method=2&both=false&time=0",
+   "fajr": "2026-06-21T02:31",
+   "sunrise": "2026-06-21T02:55",
+   "dhuhr": "2026-06-21T13:35",
+   "asr": "2026-06-21T18:22",
+   "maghrib": "2026-06-22T00:07",
+   "isha": "2026-06-22T00:28"
+  },
+  {
+   "city": "reykjavik",
+   "latitude": 64.1466,
+   "longitude": -21.9426,
+   "tz": "Atlantic/Reykjavik",
+   "date": "2026-12-21",
+   "shafaq": "ahmer",
+   "madhab": "shafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=Atlantic/Reykjavik&lat=64.1466&lon=-21.9426&method=2&both=false&time=0",
+   "fajr": "2026-12-21T09:34",
+   "sunrise": "2026-12-21T11:22",
+   "dhuhr": "2026-12-21T13:31",
+   "asr": "2026-12-21T13:47",
+   "maghrib": "2026-12-21T15:33",
+   "isha": "2026-12-21T16:51"
+  },
+  {
+   "city": "fairbanks",
+   "latitude": 64.8378,
+   "longitude": -147.7164,
+   "tz": "America/Anchorage",
+   "date": "2026-12-21",
+   "shafaq": "general",
+   "madhab": "hanafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=America/Anchorage&lat=64.8378&lon=-147.7164&method=0&both=false&time=0",
+   "fajr": "2026-12-21T09:10",
+   "sunrise": "2026-12-21T10:58",
+   "dhuhr": "2026-12-21T12:54",
+   "asr": "2026-12-21T13:11",
+   "maghrib": "2026-12-21T14:43",
+   "isha": "2026-12-21T16:25"
+  },
+  {
+   "city": "fairbanks",
+   "latitude": 64.8378,
+   "longitude": -147.7164,
+   "tz": "America/Anchorage",
+   "date": "2026-12-21",
+   "shafaq": "ahmer",
+   "madhab": "shafi",
+   "url": "https://www.moonsighting.com/praytable.php?year=2026&tz=America/Anchorage&lat=64.8378&lon=-147.7164&method=2&both=false&time=0",
+   "fajr": "2026-12-21T09:10",
+   "sunrise": "2026-12-21T10:58",
+   "dhuhr": "2026-12-21T12:54",
+   "asr": "2026-12-21T13:05",
+   "maghrib": "2026-12-21T14:43",
+   "isha": "2026-12-21T16:02"
   }
  ]
 }

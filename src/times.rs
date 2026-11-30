@@ -7,7 +7,7 @@ use jiff::{Span, Timestamp, ZonedDateTime};
 use crate::astro::events::{SolarDay, standard_horizon_deg};
 use crate::high_latitude::{self, Night};
 use crate::method::{IshaRule, MaghribRule, MethodParams};
-use crate::moonsighting;
+use crate::moonsighting::{self, Twilight};
 use crate::params::{Adjustments, HighLatitudeRule, Params, PolarRule, Rounding};
 use crate::{Coordinates, Error};
 
@@ -196,7 +196,6 @@ struct Horizon {
     sunrise: Event,
     sunset: Event,
     next_sunrise: Event,
-    next_sunset: Event,
 }
 
 /// The day whose Fajr is wanted.
@@ -207,7 +206,7 @@ enum Which {
 }
 
 /// A time and how it was obtained.
-type Timed = (Event, TimeStatus);
+pub(crate) type Timed = (Event, TimeStatus);
 
 impl Horizon {
     /// The night that ends at today's sunrise. On a day next to polar day or
@@ -358,7 +357,6 @@ impl SolarDays {
             sunrise: event(&self.today, 0.0, false),
             sunset: event(&self.today, 0.0, true),
             next_sunrise: event(&self.tomorrow, 86_400.0, false),
-            next_sunset: event(&self.tomorrow, 86_400.0, true),
         }
     }
 
@@ -409,10 +407,16 @@ impl SolarDays {
             Which::Tomorrow => (&self.tomorrow, 86_400.0, h.next_sunrise, h.coming_night()),
         };
         let angle = Self::at_altitude(day, self.epoch + offset, -m.fajr_angle, false);
-        let raw = if m.seasonal {
-            self.seasonal_fajr(params, h, which, angle, sunrise, night)
-        } else {
-            (angle, TimeStatus::Computed)
+        let raw = match sunrise {
+            Ok(sunrise) if m.seasonal => {
+                let date = match which {
+                    Which::Today => self.date,
+                    Which::Tomorrow => self.next_date(),
+                };
+                let function = sunrise - moonsighting::fajr_minutes(self.latitude, date) * 60.0;
+                moonsighting::combine(Twilight::Fajr, self.latitude, function, angle, night)
+            }
+            _ => (angle, TimeStatus::Computed),
         };
         high_latitude::fajr(m.high_latitude, raw, night, m.fajr_angle)
     }
@@ -424,10 +428,14 @@ impl SolarDays {
         let (raw, angle) = match m.isha {
             IshaRule::Angle(a) => {
                 let at = Self::at_altitude(&self.today, self.epoch, -a, true);
-                let raw = if m.seasonal {
-                    self.seasonal_isha(params, h, at, night)
-                } else {
-                    (at, TimeStatus::Computed)
+                let raw = match h.sunset {
+                    Ok(sunset) if m.seasonal => {
+                        let minutes =
+                            moonsighting::isha_minutes(self.latitude, self.date, params.shafaq);
+                        let function = sunset + minutes * 60.0;
+                        moonsighting::combine(Twilight::Isha, self.latitude, function, at, night)
+                    }
+                    _ => (at, TimeStatus::Computed),
                 };
                 (raw, Some(a))
             }
@@ -446,108 +454,10 @@ impl SolarDays {
         high_latitude::isha(m.high_latitude, raw, night, angle, midnight)
     }
 
-    /// Moonsighting Committee Fajr for today or tomorrow; `angle` is the
-    /// Fajr angle's time.
-    fn seasonal_fajr(
-        &self,
-        params: &Params,
-        h: &Horizon,
-        which: Which,
-        angle: Event,
-        sunrise: Event,
-        night: Result<Night, Reason>,
-    ) -> Timed {
-        let (date, day_length) = match which {
-            Which::Today => (self.date, span(h.sunrise, h.sunset)),
-            Which::Tomorrow => (
-                self.date.tomorrow().unwrap_or(self.date),
-                span(h.next_sunrise, h.next_sunset),
-            ),
-        };
-        let Ok(sunrise) = sunrise else {
-            return (sunrise, TimeStatus::Computed);
-        };
-        let function = sunrise - moonsighting::fajr_minutes(self.latitude, date) * 60.0;
-        let lat = self.latitude.abs();
-        if lat <= moonsighting::ANGLE_LIMIT_DEG {
-            // The later of the function and the angle.
-            return (
-                Ok(angle.map_or(function, |a| a.max(function))),
-                TimeStatus::Computed,
-            );
-        }
-        if lat > moonsighting::SLIDE_LIMIT_DEG && !day_in_range(day_length) {
-            if let Some(at60) = self.at_slide_latitude() {
-                let h60 = at60.horizon_events(at60.horizon_altitude(params, 0.0));
-                let night60 = match which {
-                    Which::Today => h60.past_night(),
-                    Which::Tomorrow => h60.coming_night(),
-                };
-                return seventh(night60.map(|n| n.last(1.0 / 7.0)));
-            }
-        }
-        // The later of the function and the last seventh of the night.
-        match night.map(|n| n.last(1.0 / 7.0)) {
-            Ok(s) if s > function => seventh(Ok(s)),
-            _ => (Ok(function), TimeStatus::Computed),
-        }
+    /// The day after `self.date` (the same date if out of range).
+    fn next_date(&self) -> Date {
+        self.date.tomorrow().unwrap_or(self.date)
     }
-
-    /// Moonsighting Committee Isha; `angle` is the Isha angle's time.
-    fn seasonal_isha(
-        &self,
-        params: &Params,
-        h: &Horizon,
-        angle: Event,
-        night: Result<Night, Reason>,
-    ) -> Timed {
-        let Ok(sunset) = h.sunset else {
-            return (h.sunset, TimeStatus::Computed);
-        };
-        let function =
-            sunset + moonsighting::isha_minutes(self.latitude, self.date, params.shafaq) * 60.0;
-        let lat = self.latitude.abs();
-        if lat <= moonsighting::ANGLE_LIMIT_DEG {
-            // The earlier of the function and the angle.
-            return (
-                Ok(angle.map_or(function, |a| a.min(function))),
-                TimeStatus::Computed,
-            );
-        }
-        if lat > moonsighting::SLIDE_LIMIT_DEG && !day_in_range(span(h.sunrise, h.sunset)) {
-            if let Some(at60) = self.at_slide_latitude() {
-                let h60 = at60.horizon_events(at60.horizon_altitude(params, 0.0));
-                return seventh(h60.coming_night().map(|n| n.first(1.0 / 7.0)));
-            }
-        }
-        // The earlier of the function and the first seventh of the night.
-        match night.map(|n| n.first(1.0 / 7.0)) {
-            Ok(s) if s < function => seventh(Ok(s)),
-            _ => (Ok(function), TimeStatus::Computed),
-        }
-    }
-
-    /// The same date at 60° on this side of the equator.
-    fn at_slide_latitude(&self) -> Option<SolarDays> {
-        let lat = moonsighting::SLIDE_LIMIT_DEG.copysign(self.latitude);
-        SolarDays::at(self.date, lat, self.longitude).ok()
-    }
-}
-
-/// `end − start` in hours, when both exist.
-fn span(start: Event, end: Event) -> Option<f64> {
-    Some((end.ok()? - start.ok()?) / 3600.0)
-}
-
-/// Whether a day length is within the committee's 6 h to 18 h range; a
-/// missing day length is not.
-fn day_in_range(hours: Option<f64>) -> bool {
-    let (short, long) = moonsighting::DAY_RANGE_HOURS;
-    hours.is_some_and(|h| (short..=long).contains(&h))
-}
-
-fn seventh(t: Event) -> Timed {
-    (t, TimeStatus::Adjusted(HighLatitudeRule::SeventhOfNight))
 }
 
 /// 0h UT of `date` in seconds since the Unix epoch.

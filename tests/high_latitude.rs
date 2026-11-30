@@ -218,15 +218,16 @@ struct Case {
     isha: String,
 }
 
-fn minutes(hhmm: &str) -> i64 {
-    let (h, m) = hhmm.split_once(':').unwrap();
-    h.parse::<i64>().unwrap() * 60 + m.parse::<i64>().unwrap()
+/// The local `YYYY-MM-DDTHH:MM` time in `zone`, as a zoned time.
+fn local(text: &str, zone: &TimeZone) -> ZonedDateTime {
+    let civil: jiff::civil::DateTime = text.parse().unwrap();
+    zone.to_zoned_datetime(civil).unwrap()
 }
 
 #[test]
 fn moonsighting_reference() {
     let data: Reference = serde_json::from_str(include_str!("data/moonsighting.json")).unwrap();
-    assert_eq!(data.cases.len(), 18);
+    assert_eq!(data.cases.len(), 24);
     for c in &data.cases {
         let mut params = Params::new(Method::MoonsightingCommittee);
         params.shafaq = match c.shafaq.as_str() {
@@ -240,7 +241,8 @@ fn moonsighting_reference() {
             _ => Madhab::Shafi,
         };
         let d: Date = c.date.parse().unwrap();
-        let t = times(d, c.latitude, c.longitude, &tz(&c.tz), &params);
+        let zone = tz(&c.tz);
+        let t = times(d, c.latitude, c.longitude, &zone, &params);
         for (p, expected) in [
             (Prayer::Fajr, &c.fajr),
             (Prayer::Sunrise, &c.sunrise),
@@ -249,10 +251,10 @@ fn moonsighting_reference() {
             (Prayer::Maghrib, &c.maghrib),
             (Prayer::Isha, &c.isha),
         ] {
+            // Date and time: within 2 min of the published local time.
             let z = t.get(p).unwrap();
-            let got = i64::from(z.hour()) * 60 + i64::from(z.minute());
             assert!(
-                (got - minutes(expected)).abs() <= 2,
+                (secs(z) - secs(&local(expected, &zone))).abs() <= 120,
                 "{} {} {} {p:?}: {z} vs {expected}",
                 c.city,
                 c.date,
@@ -263,35 +265,53 @@ fn moonsighting_reference() {
 }
 
 /// Above 55° the committee uses the later (Fajr) or earlier (Isha) of its
-/// function and the seventh of the night; above 60°, a day longer than
-/// 18 h slides to the seventh of the night at 60°.
+/// function and the seventh of the night, at the true latitude in every
+/// season (its timetables for 64° N show no slide to 60°).
 #[test]
 fn moonsighting_high_latitudes() {
-    let zone = tz("Europe/Oslo");
     let params = exact(Method::MoonsightingCommittee);
     let seventh = TimeStatus::Adjusted(HighLatitudeRule::SeventhOfNight);
-    // Oslo, 59.9° N, at the June solstice: the seventh is the bound.
-    let d = date(2026, 6, 21);
-    let t = times(d, 59.9139, 10.7522, &zone, &params);
-    let next = times(d.tomorrow().unwrap(), 59.9139, 10.7522, &zone, &params);
-    let sunset = secs(t.get(Prayer::Sunset).unwrap());
-    let night = secs(next.get(Prayer::Sunrise).unwrap()) - sunset;
-    assert_eq!(t.status(Prayer::Isha), seventh);
-    assert!((secs(t.get(Prayer::Isha).unwrap()) - (sunset + night / 7)).abs() <= 60);
-    assert_eq!(t.status(Prayer::Fajr), seventh);
+    let night_around = |zone: &TimeZone, lat: f64, lon: f64, d: Date| {
+        let yesterday = times(d.yesterday().unwrap(), lat, lon, zone, &params);
+        let t = times(d, lat, lon, zone, &params);
+        let tomorrow = times(d.tomorrow().unwrap(), lat, lon, zone, &params);
+        let s = |t: &PrayerTimes, p| secs(t.get(p).unwrap());
+        let past = s(&t, Prayer::Sunrise) - s(&yesterday, Prayer::Sunset);
+        let coming = s(&tomorrow, Prayer::Sunrise) - s(&t, Prayer::Sunset);
+        (t, past, coming)
+    };
+    let s = |t: &PrayerTimes, p| secs(t.get(p).unwrap());
 
-    // Tromsø, 69.6° N, on 2026-05-10: the Sun sets but the day is over 18 h,
-    // so Fajr and Isha are those of 60° N on the same meridian.
-    let d = date(2026, 5, 10);
-    let lon = 18.9553;
-    let t = times(d, 69.6492, lon, &zone, &params);
-    let at60 = times(d, 60.0, lon, &zone, &params);
-    let day = secs(t.get(Prayer::Sunset).unwrap()) - secs(t.get(Prayer::Sunrise).unwrap());
-    assert!(day > 18 * 3600);
-    for p in [Prayer::Fajr, Prayer::Isha] {
-        assert_eq!(t.status(p), seventh, "{p:?}");
-        assert_eq!(t.get(p), at60.get(p), "{p:?}");
+    // Oslo, 59.9° N, and Reykjavik, 64.1° N, near the June solstice (day
+    // 18.8 h and 21 h): the sevenths are the bounds.
+    for (zone, lat, lon) in [
+        ("Europe/Oslo", 59.9139, 10.7522),
+        ("Atlantic/Reykjavik", 64.1466, -21.9426),
+    ] {
+        let zone = tz(zone);
+        let (t, past, coming) = night_around(&zone, lat, lon, date(2026, 6, 21));
+        assert_eq!(t.status(Prayer::Fajr), seventh);
+        assert_eq!(t.status(Prayer::Isha), seventh);
+        assert!((s(&t, Prayer::Fajr) - (s(&t, Prayer::Sunrise) - past / 7)).abs() <= 1);
+        assert!((s(&t, Prayer::Isha) - (s(&t, Prayer::Sunset) + coming / 7)).abs() <= 1);
+        assert!(s(&t, Prayer::Isha) < s(&t, Prayer::Midnight));
     }
-    let [isha, midnight] = [Prayer::Isha, Prayer::Midnight].map(|p| secs(t.get(p).unwrap()));
-    assert!(isha < midnight);
+
+    // Reykjavik on 2026-12-21, a day under 6 h: the function is later than
+    // the last seventh for Fajr and earlier than the first seventh for
+    // Isha, so both are the function: 75 + k/55 * 64.1466 minutes.
+    let zone = tz("Atlantic/Reykjavik");
+    let (lat, lon) = (64.1466, -21.9426);
+    let (t, past, coming) = night_around(&zone, lat, lon, date(2026, 12, 21));
+    let day = s(&t, Prayer::Sunset) - s(&t, Prayer::Sunrise);
+    assert!(day < 6 * 3600);
+    assert_eq!(t.status(Prayer::Fajr), TimeStatus::Computed);
+    assert_eq!(t.status(Prayer::Isha), TimeStatus::Computed);
+    let fajr_minutes = 75.0 + 28.65 / 55.0 * lat;
+    let isha_minutes = 75.0 + 25.6 / 55.0 * lat;
+    let fajr = s(&t, Prayer::Sunrise) - s(&t, Prayer::Fajr);
+    let isha = s(&t, Prayer::Isha) - s(&t, Prayer::Sunset);
+    assert!((fajr as f64 - fajr_minutes * 60.0).abs() <= 1.0, "{fajr}");
+    assert!((isha as f64 - isha_minutes * 60.0).abs() <= 1.0, "{isha}");
+    assert!(fajr < past / 7 && isha < coming / 7);
 }

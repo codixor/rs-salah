@@ -14,9 +14,19 @@
 //! - Fajr is that many minutes before sunrise; Isha that many after sunset.
 //! - Up to 55°: Fajr is the later of the function and the 18° angle; Isha
 //!   the earlier.
-//! - From 55° to 60°: the one-seventh of the night replaces the angle.
-//! - Above 60°, when the day is longer than 18 h or shorter than 6 h:
-//!   one-seventh of the night at 60°.
+//! - Above 55°: the one-seventh of the night (Sab'u Lail) replaces the
+//!   angle: Fajr is the later of the function and the start of the night's
+//!   last seventh, Isha the earlier of the function and the end of its first
+//!   seventh.
+//!
+//! The text also says that above 60°, with a day over 18 h or under 6 h,
+//! the committee slides to 60°. Its published timetables do not: for
+//! Reykjavik (64.1°) and Fairbanks (64.8°), 2026, every day matches the
+//! rule above at the true latitude, in summer (day up to 21 h) and in
+//! winter (day down to 3.7 h), within 1 minute. So does every other day
+//! checked: London, Karachi, Edinburgh, Oslo, Helsinki and Trondheim, 2,920
+//! days for each of Fajr, general Isha and ahmer Isha. rs-salah follows the
+//! timetable.
 //!
 //! The published section gives the knots for Fajr and for the general
 //! Shafaq. The red (ahmer) and white (abyad) Shafaq are not in it; their
@@ -35,14 +45,56 @@
 
 use jiff::civil::{Date, date};
 
+use crate::high_latitude::{Night, seventh};
 use crate::params::Shafaq;
+use crate::times::{Event, Reason, TimeStatus, Timed};
 
-/// Latitude (degrees) up to which the 18° angle bounds the functions.
-pub(crate) const ANGLE_LIMIT_DEG: f64 = 55.0;
-/// Latitude (degrees) above which a too long or too short day slides to 60°.
-pub(crate) const SLIDE_LIMIT_DEG: f64 = 60.0;
-/// Longest and shortest day (hours) kept at the true latitude above 60°.
-pub(crate) const DAY_RANGE_HOURS: (f64, f64) = (6.0, 18.0);
+/// Latitude (degrees) up to which the 18° angle bounds the functions; above
+/// it, the seventh of the night does.
+const ANGLE_LIMIT_DEG: f64 = 55.0;
+
+/// Which twilight is being combined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Twilight {
+    /// Takes the later of its candidates.
+    Fajr,
+    /// Takes the earlier of its candidates.
+    Isha,
+}
+
+/// The committee's time for `twilight` at `latitude_deg`:
+/// - `function`: the seasonal function's time (UT seconds);
+/// - `angle`: the 18° time;
+/// - `night`: Fajr's night ending at its sunrise, or Isha's night starting
+///   at its sunset.
+pub(crate) fn combine(
+    twilight: Twilight,
+    latitude_deg: f64,
+    function: f64,
+    angle: Event,
+    night: Result<Night, Reason>,
+) -> Timed {
+    let pick = |a: f64, b: f64| match twilight {
+        Twilight::Fajr => a.max(b),
+        Twilight::Isha => a.min(b),
+    };
+    let computed = |t: f64| (Ok(t), TimeStatus::Computed);
+    if latitude_deg.abs() <= ANGLE_LIMIT_DEG {
+        return computed(angle.map_or(function, |a| pick(function, a)));
+    }
+    let Ok(night) = night else {
+        return computed(function);
+    };
+    let bound = match twilight {
+        Twilight::Fajr => night.last(1.0 / 7.0),
+        Twilight::Isha => night.first(1.0 / 7.0),
+    };
+    if pick(function, bound) == function {
+        computed(function)
+    } else {
+        seventh(bound)
+    }
+}
 
 /// Minutes at the equator, and the coefficients k for the knots a, b, c, d
 /// (minutes per 55° of latitude).
@@ -128,6 +180,68 @@ fn days_since_winter_solstice(latitude_deg: f64, day: Date) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use crate::params::HighLatitudeRule;
+
+    const SEVENTH: TimeStatus = TimeStatus::Adjusted(HighLatitudeRule::SeventhOfNight);
+
+    fn night(sunset: f64, sunrise: f64) -> Result<Night, Reason> {
+        Night::new(Ok(sunset), Ok(sunrise))
+    }
+
+    #[test]
+    fn combine_up_to_55_uses_the_angle() {
+        let n = night(0.0, 7.0 * 3600.0);
+        // Fajr: the later; Isha: the earlier; a missing angle leaves the function.
+        assert_eq!(
+            combine(Twilight::Fajr, 55.0, 100.0, Ok(200.0), n),
+            (Ok(200.0), TimeStatus::Computed)
+        );
+        assert_eq!(
+            combine(Twilight::Fajr, 51.5, 300.0, Ok(200.0), n),
+            (Ok(300.0), TimeStatus::Computed)
+        );
+        assert_eq!(
+            combine(Twilight::Isha, -40.0, 300.0, Ok(200.0), n),
+            (Ok(200.0), TimeStatus::Computed)
+        );
+        let missing = Err(Reason::SunNeverReachesAngle);
+        assert_eq!(
+            combine(Twilight::Isha, 50.0, 300.0, missing, n),
+            (Ok(300.0), TimeStatus::Computed)
+        );
+    }
+
+    #[test]
+    fn combine_above_55_uses_the_seventh() {
+        // A 14 h night from 0 to 50 400 s: the seventh is 7 200 s.
+        let n = night(0.0, 50_400.0);
+        let angle = Ok(1.0); // ignored above 55°
+        // Summer-like: the function is earlier than the last seventh.
+        assert_eq!(
+            combine(Twilight::Fajr, 64.0, 40_000.0, angle, n),
+            (Ok(43_200.0), SEVENTH)
+        );
+        // Winter-like (day under 6 h): the function is later and is kept.
+        assert_eq!(
+            combine(Twilight::Fajr, 64.0, 45_000.0, angle, n),
+            (Ok(45_000.0), TimeStatus::Computed)
+        );
+        assert_eq!(
+            combine(Twilight::Isha, 57.0, 9_000.0, angle, n),
+            (Ok(7_200.0), SEVENTH)
+        );
+        assert_eq!(
+            combine(Twilight::Isha, -70.0, 5_000.0, angle, n),
+            (Ok(5_000.0), TimeStatus::Computed)
+        );
+        // No night: the function.
+        let none = Err(Reason::SunNeverRises);
+        assert_eq!(
+            combine(Twilight::Isha, 66.0, 5_000.0, angle, none),
+            (Ok(5_000.0), TimeStatus::Computed)
+        );
+    }
 
     #[test]
     fn day_count_from_solstice() {
