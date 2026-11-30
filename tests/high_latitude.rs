@@ -315,3 +315,23 @@ fn moonsighting_high_latitudes() {
     assert!((isha as f64 - isha_minutes * 60.0).abs() <= 1.0, "{isha}");
     assert!(fajr < past / 7 && isha < coming / 7);
 }
+
+/// Automatic keeps Isha before Midnight as shown, after the Isha minute
+/// adjustment (UOIF adds 5 min; found by `order_invariant`).
+#[test]
+fn automatic_isha_adjusted_before_midnight() {
+    let d = date(1905, 12, 1);
+    let zone = TimeZone::UTC;
+    let mut params = exact(Method::Uoif);
+    assert_eq!(params.method.high_latitude, HighLatitudeRule::Automatic);
+    for extra in [0, 5, 30] {
+        params.extra.isha = extra;
+        let t = times(d, -54.342_195_699, 0.0, &zone, &params);
+        let isha = secs(t.get(Prayer::Isha).unwrap());
+        let midnight = secs(t.get(Prayer::Midnight).unwrap());
+        assert!(
+            isha < midnight,
+            "extra {extra}: isha {isha} midnight {midnight}"
+        );
+    }
+}

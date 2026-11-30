@@ -380,12 +380,16 @@ impl SolarDays {
         let next_fajr = self.fajr(params, &h, Which::Tomorrow);
         // The night for Midnight and the last third runs from sunset to the
         // next Fajr, after any high-latitude correction of that Fajr.
-        // `MidnightMode::Jafari` measures it the same way until its sourced
-        // rule is added.
+        // `MidnightMode::Jafari` is the same night: the University of
+        // Tehran's timetables put midnight halfway from sunset to next Fajr.
         let night = h.sunset.and_then(|s| next_fajr.0.map(|f| (s, f - s)));
         let midnight = night.map(|(s, len)| s + len / 2.0);
         let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
-        let isha = self.isha(params, &h, maghrib, midnight);
+        // Isha is shown with its minute adjustment, so the rule that keeps
+        // Isha before Midnight judges the adjusted time.
+        let isha_minutes = total_adjustments(&m.adjustments, &params.extra)[Prayer::Isha as usize];
+        let isha_limit = midnight.map(|t| t - f64::from(isha_minutes) * 60.0);
+        let isha = self.isha(params, &h, maghrib, isha_limit);
         [
             fajr,
             computed(h.sunrise),

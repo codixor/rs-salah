@@ -81,7 +81,8 @@ pub(crate) fn fajr(
 
 /// Isha after `rule`. `raw` is the uncorrected Isha, `night` the night it
 /// starts, `angle_deg` the Isha angle (if Isha is an angle) and `midnight`
-/// the night's middle measured to the next Fajr.
+/// the night's middle measured to the next Fajr, less Isha's minute
+/// adjustment (so `Automatic` judges the Isha that is shown).
 pub(crate) fn isha(
     rule: HighLatitudeRule,
     raw: Timed,
