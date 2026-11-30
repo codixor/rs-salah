@@ -13,7 +13,7 @@ use std::path::Path;
 
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use rs_salah::{Coordinates, Madhab, Method, Params, Prayer, PrayerTimes, Rounding};
+use rs_salah::{Basis, Coordinates, Madhab, Method, Params, Prayer, PrayerTimes, Rounding};
 use serde_json::Value;
 
 /// Published columns compared, with the engine's time for each.
@@ -268,4 +268,59 @@ fn downstream_ids_resolve() {
     assert_eq!(Method::from_id("none"), Some(Method::Custom));
     assert_eq!(Method::from_id("egyptian"), Some(Method::Egypt));
     assert_eq!(Method::from_id("umm_al_qura"), Some(Method::UmmAlQura));
+}
+
+/// The rows of the `SOURCES.md` method table: id, basis and residual columns.
+fn sources_rows() -> Vec<(String, String, String)> {
+    let text =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("SOURCES.md")).unwrap();
+    text.lines()
+        .filter(|l| l.starts_with("| ") && !l.starts_with("| id "))
+        .map(|l| {
+            let cells: Vec<&str> = l.split(" | ").collect();
+            let id = cells[0].trim_start_matches("| ").to_owned();
+            (id, cells[4].to_owned(), cells[6].to_owned())
+        })
+        .collect()
+}
+
+/// `Method::basis` agrees with the basis and residual columns of
+/// `SOURCES.md`, and every poor fit warns in its rustdoc.
+#[test]
+fn basis_matches_sources() {
+    let rows = sources_rows();
+    assert_eq!(rows.len(), Method::ALL.len() - 1, "every method but custom");
+    let src = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/method.rs"))
+        .unwrap();
+    let mut poor = 0;
+    for (id, basis, residual) in rows {
+        let method = Method::from_id(&id).unwrap_or_else(|| panic!("{id}"));
+        let expected = if basis.starts_with("unverified") {
+            Basis::Unverified
+        } else if residual.contains("**poor**") {
+            Basis::FittedPoor
+        } else if basis.starts_with("stated") && !basis.contains("+ fitted") {
+            Basis::Stated
+        } else if basis.contains("fitted") {
+            Basis::Fitted
+        } else {
+            panic!("{id}: unknown basis {basis}")
+        };
+        assert_eq!(method.basis(), expected, "{id}");
+        if expected == Basis::FittedPoor {
+            poor += 1;
+            let name = format!("{method:?},");
+            let at = src
+                .find(&format!("    {name}\n"))
+                .unwrap_or_else(|| panic!("{name}"));
+            let doc = &src[src[..at].rfind("pub enum Method").unwrap()..at];
+            let own = &doc[doc.rfind(",\n").map_or(0, |i| i + 2)..];
+            assert!(
+                own.contains("Poor fit"),
+                "{id}: rustdoc has no poor-fit warning"
+            );
+        }
+    }
+    assert_eq!(poor, 18);
+    assert_eq!(Method::Custom.basis(), Method::Mwl.basis());
 }

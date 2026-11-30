@@ -46,6 +46,28 @@ pub enum MidnightMode {
     SunsetToSunrise,
 }
 
+/// How a method's values are sourced; see [`Method::basis`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Basis {
+    /// The authority states the values, and its timetable (where one
+    /// exists) is matched within about a minute.
+    Stated,
+    /// Fitted to the authority's official timetable (or stated, with
+    /// offsets fitted), matching it within about a minute on the tested
+    /// days.
+    Fitted,
+    /// Fitted, but the authority's timetable is still missed by more than
+    /// 5 min on some days, mostly Fajr and Isha at high latitudes, where it
+    /// follows a rule the engine does not model. Check the method's own
+    /// documentation before relying on it.
+    FittedPoor,
+    /// No official source was reachable: the values are carried over from
+    /// the prayer_time_plus presets (MIT) and are not independently
+    /// verified.
+    Unverified,
+}
+
 /// The parameters a method defines.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MethodParams {
@@ -150,37 +172,72 @@ pub enum Method {
     /// Spiritual Administration of Muslims of Kazakhstan (ҚМДБ).
     Kazakhstan,
     /// Islamic Centre of the Republic of Tajikistan.
+    ///
+    /// Poor fit: misses its official timetable by up to 24 min (Asr) on
+    /// some days; see `SOURCES.md`. The published Asr is about two hours
+    /// before Maghrib rather than a shadow length, so no Asr school matches
+    /// it.
     Tajikistan,
     /// Maldives (unverified: no official source reachable).
     Maldives,
     /// Spiritual Administration of Muslims of the Moscow Region (DUMMO): fitted to
     /// its 2025 timetable (the 2020 statement of 16°/15° differs from it).
+    ///
+    /// Poor fit: misses its official timetable by up to 18 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Moscow,
     /// East London Mosque (London Unified Prayer Timetable). The fit reproduces
     /// this city's own table and sits at a search bound (Fajr offset −30 min); the
     /// angles are not physical, so do not use it elsewhere.
+    ///
+    /// Poor fit: misses its official timetable by up to 30 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     London,
     /// Birmingham Central Mosque. The fit reproduces this city's own table and sits
     /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
     /// not use it elsewhere.
+    ///
+    /// Poor fit: misses its official timetable by up to 45 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Birmingham,
     /// Jaame Masjid, Blackburn. The fit reproduces this city's own table and sits
     /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
     /// not use it elsewhere.
+    ///
+    /// Poor fit: misses its official timetable by up to 29 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Blackburn,
     /// Islamisches Zentrum Aachen (Bilal Moschee).
+    ///
+    /// Poor fit: misses its official timetable by up to 104 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Aachen,
     /// Islamisches Zentrum München.
+    ///
+    /// Poor fit: misses its official timetable by up to 32 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Munchen,
     /// Verein der Muslime in Potsdam (Al-Faruk Moschee).
+    ///
+    /// Poor fit: misses its official timetable by up to 27 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Potsdam,
     /// A.I.K.F. mosque, Nürnberg. The fit reproduces this city's own table and sits
     /// at a search bound (Fajr offset −30 min); the angles are not physical, so do
     /// not use it elsewhere.
+    ///
+    /// Poor fit: misses its official timetable by up to 17 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Nurnberg,
     /// Islamische Glaubensgemeinschaft in Österreich (IGGÖ).
+    ///
+    /// Poor fit: misses its official timetable by up to 99 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Austria,
     /// Exécutif des Musulmans de Belgique (EMB).
+    ///
+    /// Poor fit: misses its official timetable by up to 23 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Belgium,
     /// Shoura, Assemblée de la Communauté Musulmane du Luxembourg.
     Luxembourg,
@@ -189,6 +246,9 @@ pub enum Method {
     /// Föderation islamischer Dachorganisationen Schweiz (FIDS).
     Switzerland,
     /// Association des Musulmans de Fribourg.
+    ///
+    /// Poor fit: misses its official timetable by up to 14 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Fribourg,
     /// Musulmans de France (formerly UOIF).
     Uoif,
@@ -196,26 +256,45 @@ pub enum Method {
     /// Isha 87 min after Maghrib; other seasons are unverified.
     Paris,
     /// Mosquée du Mirail, Toulouse.
+    ///
+    /// Poor fit: misses its official timetable by up to 6 min (Maghrib) on
+    /// some days; see `SOURCES.md`.
     Toulouse,
     /// Grande Mosquée de Lyon.
     Lyon,
     /// Mosquée An-Nasr, Orléans.
+    ///
+    /// Poor fit: misses its official timetable by up to 18 min (Asr) on
+    /// some days; see `SOURCES.md`. The mosque's calendar is hand-set
+    /// (sunrise is Fajr + 90 min in places) and drifts against the Sun.
     Orleans,
     /// Mosquée Al-Salam, Montréal.
     Montreal,
     /// Windsor Islamic Association.
     Windsor,
     /// Islamic Information Society of Calgary.
+    ///
+    /// Poor fit: misses its official timetable by up to 16 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Calgary,
     /// ISNA Canada, Islamic Centre of Canada, Mississauga.
+    ///
+    /// Poor fit: misses its official timetable by up to 13 min (Fajr) on
+    /// some days; see `SOURCES.md`.
     Mississauga,
     /// Korea Muslim Federation, Seoul Central Mosque.
     SouthKorea,
     /// Moskee Essalam, Rotterdam. Fitted on one season only (2026-11-30 to 12-29).
     Rotterdam,
     /// Moskee Arrahmaan, Dordrecht.
+    ///
+    /// Poor fit: misses its official timetable by up to 11 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Dordrecht,
     /// Moskee Anwar-e-Madinah, Eindhoven.
+    ///
+    /// Poor fit: misses its official timetable by up to 64 min (Isha) on
+    /// some days; see `SOURCES.md`.
     Eindhoven,
     /// Caller-defined: starts from the MWL parameters; edit `Params::method`.
     Custom,
@@ -497,6 +576,52 @@ impl Method {
             },
             Method::Eindhoven => angles(15.1, 16.8).with(adj(-27, 0, 0, 2, 4, 1)),
             Method::Custom => Method::Mwl.params(),
+        }
+    }
+
+    /// How the method's values are sourced. Details, residuals and links
+    /// for each method are in `SOURCES.md`.
+    pub fn basis(self) -> Basis {
+        match self {
+            Method::Mwl
+            | Method::Egypt
+            | Method::Isna
+            | Method::NorthAmerica
+            | Method::Indonesia
+            | Method::Kazakhstan
+            | Method::Switzerland => Basis::Stated,
+            Method::Tajikistan
+            | Method::Moscow
+            | Method::London
+            | Method::Birmingham
+            | Method::Blackburn
+            | Method::Aachen
+            | Method::Munchen
+            | Method::Potsdam
+            | Method::Nurnberg
+            | Method::Austria
+            | Method::Belgium
+            | Method::Fribourg
+            | Method::Toulouse
+            | Method::Orleans
+            | Method::Calgary
+            | Method::Mississauga
+            | Method::Dordrecht
+            | Method::Eindhoven => Basis::FittedPoor,
+            Method::Kuwait
+            | Method::Malaysia2
+            | Method::Jafari
+            | Method::Tunisia
+            | Method::Algeria
+            | Method::Sudan
+            | Method::Libya
+            | Method::Palestine
+            | Method::Syria
+            | Method::Iraq
+            | Method::OmanMuscat
+            | Method::Maldives => Basis::Unverified,
+            Method::Custom => Method::Mwl.basis(),
+            _ => Basis::Fitted,
         }
     }
 

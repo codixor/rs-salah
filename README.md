@@ -61,8 +61,15 @@ checked and its basis in [SOURCES.md](SOURCES.md):
 
 - `stated`: the authority publishes the angles or intervals.
 - `fitted`: the values were fitted to the authority's official timetable.
+- `fitted (poor)`: the best fit still misses the authority's timetable by
+  more than 5 min on some days; each such method says by how much in its
+  documentation.
 - `unverified`: no official source could be reached; the values are carried
   over from the prayer_time_plus presets (MIT), not independently verified.
+
+`Method::basis` returns this basis in code (`Basis::Stated`, `Fitted`,
+`FittedPoor` or `Unverified`), so an app can warn before using a poor or
+unverified method.
 
 `Method::from_id` accepts the ids listed there (for example `"mwl"`,
 `"isna"`, `"makkah"`, `"karachi"`, `"turkey"`, `"moonsighting"`).
@@ -80,10 +87,13 @@ setups.
   checked in `tests/methods.rs`. Methods whose values the authority states
   match within 60 s. Fitted methods are pinned to their recorded per-day
   residuals within 30 s, and SOURCES.md lists the maximum and median residual
-  per prayer. Fourteen fits, marked "poor", miss by more than 5 min on some
-  days, mostly in high-latitude summers where the authority applies a rule
-  this crate does not model (a one-third-of-the-night limit, fixed summer
-  caps, or Fajr a fixed time before sunrise).
+  per prayer. Eighteen methods, marked "poor", miss by more than 5 min on
+  some days, mostly in high-latitude summers where the authority applies a
+  rule this crate does not model (a one-third-of-the-night limit, fixed
+  summer caps, or Fajr a fixed time before sunrise). Two are not
+  high-latitude effects: Tajikistan publishes Asr about two hours before
+  Maghrib rather than from the shadow length, and the Orléans mosque's
+  sunrise is set by hand (Fajr + 90 min in places).
 - **Moonsighting Committee.** The seasonal Fajr and Isha match the
   committee's published timetables within about 1 min on 2,920 days in
   8 cities between 24.9° N and 64.8° N.
@@ -105,8 +115,9 @@ mechanically translated from other prayer-time libraries.
 ## Acknowledgements
 
 The values of the methods marked `unverified` come from the
-[prayer_time_plus](https://pub.dev/packages/prayer_time_plus) presets
-(MIT licence).
+[prayer_time_plus](https://pub.dev/packages/prayer_time_plus) presets,
+Copyright (c) 2026 abdulwahed-s, MIT licence. Its copyright and permission
+notice is reproduced at the end of [SOURCES.md](SOURCES.md).
 
 ## Licence
 
