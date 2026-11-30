@@ -1,7 +1,7 @@
 # Comparison with the previous engine (2026)
 
-rs-salah replaced the previous engine (a port of prayer_time_plus) in the Zed
-prayer app. Before the switch, the app's prayer times were recorded for every
+rs-salah replaced the previous engine (a port of prayer_time_plus) in a
+downstream prayer app. Before the switch, the app's prayer times were recorded for every
 day of 2026. They were then recomputed with rs-salah using the same inputs,
 including the stable `Automatic` switching fix. This page summarises the
 differences.

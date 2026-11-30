@@ -1,4 +1,4 @@
-# Task 7a retry — browser pass over blocked authorities
+# Retry — browser pass over blocked authorities
 
 This pass used headless Chromium (Playwright, local Chrome for Testing). Where it helped, the browser loaded the authority's page and the XHR/fetch calls the page itself makes were recorded. Those same endpoints were then called for other dates. All values below come from the authority's own pages, PDFs or APIs. Nothing was interpolated.
 

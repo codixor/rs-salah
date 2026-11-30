@@ -10,7 +10,7 @@
   "timezone": "Etc/GMT+6"
  },
  "asr": "shafi",
- "note": "Athan (start) times as published. Clock times appear to be MDT (UTC-6) all year, i.e. winter values are +1 h versus MST; in every row fajr = sunrise - 90 min and isha = maghrib + 90 min. Asr assumed 1-shadow (not stated). Timezone set to Etc/GMT+6 (UTC-6 all year) in Task 7b: Dhuhr and sunrise match solar transit and sunrise at UTC-6 on every day, including winter dates.",
+ "note": "Athan (start) times as published. Clock times appear to be MDT (UTC-6) all year, i.e. winter values are +1 h versus MST; in every row fajr = sunrise - 90 min and isha = maghrib + 90 min. Asr assumed 1-shadow (not stated). Timezone set to Etc/GMT+6 (UTC-6 all year): Dhuhr and sunrise match solar transit and sunrise at UTC-6 on every day, including winter dates.",
  "days": [
   {
    "date": "2026-01-01",

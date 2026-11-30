@@ -106,6 +106,7 @@ row's year is still caught. Regenerate with `fit_official golden` (see
 
 - Authority: Moonsighting Committee Worldwide (moonsighting.com)
 - Source: S. K. Shaukat (founder), §11.0 "Functions of latitude and seasons for Fajr and Isha" (text: gist.github.com/z3bi/638c76b69582d4f3bf89); moonsighting.com/how-we.html; timetables moonsighting.com/pray.php (praytable.php, London and Karachi 2026, methods 0–2)
+- Paper: not located. moonsighting.com/how-we.html (checked 2026-12-01) describes the decade of observations and the curve fit by latitude and season, but links no paper, and no paper URL on moonsighting.com was found. The functions are therefore taken from the §11 text above (published by a third party) and confirmed against the committee's own timetables (≤ 1 min, below); that refit is the basis.
 - Checked: 2026-11-30
 - Values: Fajr: 75 + k/55·|lat| min before sunrise, k = 28.65, 19.44, 32.74, 48.1; Isha general: 75 + k/55·|lat| after sunset, k = 25.6, 2.05, −9.21, 6.14; ≤ 55°: bounded by 18°; > 55°: by 1/7 of the night at the true latitude (the text's slide to 60° above 60° is not in the committee's timetables: Reykjavik and Fairbanks 2026 match the true-latitude rule all year). Dhuhr +5 min, Maghrib +3 min. Isha ahmer: 62 + k/55·|lat|, k = 17.48, −7.18, 5.09, 19.44; abyad: 75 + k, k = 25.61, 7.13, 36.86, 81.8
 - Basis: stated (Fajr, general, rules, +5/+3); fitted (ahmer: max 0.60, median 0.23 min; abyad: max 0.63, median 0.25 min, over 730 timetable days); high-latitude rule checked on 2,920 timetable days (8 cities, 24.9–64.8° N)

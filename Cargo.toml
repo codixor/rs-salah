@@ -9,6 +9,8 @@ repository = "https://github.com/codixor/rs-salah"
 readme = "README.md"
 keywords = ["salah", "prayer", "islam", "adhan", "qibla"]
 categories = ["date-and-time", "science"]
+# Research notes and reports stay in the repository, not in the package.
+exclude = ["docs/", ".github/"]
 
 [dependencies]
 jiff = "1"

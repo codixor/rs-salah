@@ -1,4 +1,4 @@
-# Group C — official sources (task 7a)
+# Group C — official method sources
 
 Checked 2026-12-01. Timetable files: `tests/data/official/<id>.json` (start/adhan times only; jama'ah/iqamah omitted; days 1/8/15/22 of each month unless noted).
 

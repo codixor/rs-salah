@@ -1,6 +1,6 @@
 # Group A — official method sources
 
-Checked 2026-12-01 (research task 7a). Only authority-published material is cited.
+Checked 2026-12-01. Only authority-published material is cited.
 
 ## makkah — Umm al-Qura (Saudi Arabia)
 
