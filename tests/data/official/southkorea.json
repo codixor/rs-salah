@@ -1,0 +1,231 @@
+{
+ "id": "southkorea",
+ "source": "http://www.koreaislam.org/kislam_home/wp-content/uploads/2026/01/2026%EB%85%84-2%EC%9B%94-2027%EB%85%84-1%EC%9B%94-%EC%98%88%EB%B0%B0%EC%8B%9C%EA%B0%84%ED%91%9C-Prayer-Times-for-2026-February-2027-January.pdf",
+ "authority": "Korea Muslim Federation (한국이슬람교, KMF), Seoul Central Mosque",
+ "fetched": "2026-12-01",
+ "location": {
+  "name": "Seoul (KMF states latitude 37.6, longitude 127)",
+  "latitude": 37.6,
+  "longitude": 127.0,
+  "timezone": "Asia/Seoul"
+ },
+ "asr": "shafi",
+ "days": [
+  {
+   "date": "2026-02-01",
+   "fajr": "06:06",
+   "sunrise": "07:36",
+   "dhuhr": "12:46",
+   "asr": "15:35",
+   "maghrib": "17:56",
+   "isha": "19:21"
+  },
+  {
+   "date": "2026-02-15",
+   "fajr": "05:55",
+   "sunrise": "07:23",
+   "dhuhr": "12:47",
+   "asr": "15:46",
+   "maghrib": "18:10",
+   "isha": "19:33"
+  },
+  {
+   "date": "2026-03-01",
+   "fajr": "05:37",
+   "sunrise": "07:04",
+   "dhuhr": "12:45",
+   "asr": "15:57",
+   "maghrib": "18:26",
+   "isha": "19:48"
+  },
+  {
+   "date": "2026-03-15",
+   "fajr": "05:18",
+   "sunrise": "06:45",
+   "dhuhr": "12:42",
+   "asr": "16:04",
+   "maghrib": "18:38",
+   "isha": "20:01"
+  },
+  {
+   "date": "2026-04-01",
+   "fajr": "04:48",
+   "sunrise": "06:18",
+   "dhuhr": "12:37",
+   "asr": "16:11",
+   "maghrib": "18:55",
+   "isha": "20:19"
+  },
+  {
+   "date": "2026-04-15",
+   "fajr": "04:25",
+   "sunrise": "05:57",
+   "dhuhr": "12:33",
+   "asr": "16:14",
+   "maghrib": "19:08",
+   "isha": "20:35"
+  },
+  {
+   "date": "2026-05-01",
+   "fajr": "03:58",
+   "sunrise": "05:37",
+   "dhuhr": "12:30",
+   "asr": "16:17",
+   "maghrib": "19:22",
+   "isha": "20:55"
+  },
+  {
+   "date": "2026-05-15",
+   "fajr": "03:38",
+   "sunrise": "05:23",
+   "dhuhr": "12:29",
+   "asr": "16:20",
+   "maghrib": "19:35",
+   "isha": "21:12"
+  },
+  {
+   "date": "2026-06-01",
+   "fajr": "03:22",
+   "sunrise": "05:12",
+   "dhuhr": "12:30",
+   "asr": "16:23",
+   "maghrib": "19:48",
+   "isha": "21:32"
+  },
+  {
+   "date": "2026-06-15",
+   "fajr": "03:16",
+   "sunrise": "05:10",
+   "dhuhr": "12:33",
+   "asr": "16:26",
+   "maghrib": "19:55",
+   "isha": "21:42"
+  },
+  {
+   "date": "2026-07-01",
+   "fajr": "03:21",
+   "sunrise": "05:14",
+   "dhuhr": "12:36",
+   "asr": "16:30",
+   "maghrib": "19:58",
+   "isha": "21:44"
+  },
+  {
+   "date": "2026-07-15",
+   "fajr": "03:34",
+   "sunrise": "05:22",
+   "dhuhr": "12:38",
+   "asr": "16:31",
+   "maghrib": "19:54",
+   "isha": "21:36"
+  },
+  {
+   "date": "2026-08-01",
+   "fajr": "03:54",
+   "sunrise": "05:35",
+   "dhuhr": "12:39",
+   "asr": "16:29",
+   "maghrib": "19:41",
+   "isha": "21:17"
+  },
+  {
+   "date": "2026-08-15",
+   "fajr": "04:12",
+   "sunrise": "05:47",
+   "dhuhr": "12:37",
+   "asr": "16:23",
+   "maghrib": "19:26",
+   "isha": "20:56"
+  },
+  {
+   "date": "2026-09-01",
+   "fajr": "04:32",
+   "sunrise": "06:01",
+   "dhuhr": "12:33",
+   "asr": "16:12",
+   "maghrib": "19:02",
+   "isha": "20:28"
+  },
+  {
+   "date": "2026-09-15",
+   "fajr": "04:46",
+   "sunrise": "06:13",
+   "dhuhr": "12:28",
+   "asr": "15:59",
+   "maghrib": "18:41",
+   "isha": "20:04"
+  },
+  {
+   "date": "2026-10-01",
+   "fajr": "05:02",
+   "sunrise": "06:27",
+   "dhuhr": "12:22",
+   "asr": "15:43",
+   "maghrib": "18:16",
+   "isha": "19:38"
+  },
+  {
+   "date": "2026-10-15",
+   "fajr": "05:14",
+   "sunrise": "06:39",
+   "dhuhr": "12:18",
+   "asr": "15:28",
+   "maghrib": "17:56",
+   "isha": "19:18"
+  },
+  {
+   "date": "2026-11-01",
+   "fajr": "05:29",
+   "sunrise": "06:56",
+   "dhuhr": "12:16",
+   "asr": "15:11",
+   "maghrib": "17:35",
+   "isha": "18:58"
+  },
+  {
+   "date": "2026-11-15",
+   "fajr": "05:42",
+   "sunrise": "07:11",
+   "dhuhr": "12:17",
+   "asr": "15:01",
+   "maghrib": "17:22",
+   "isha": "18:47"
+  },
+  {
+   "date": "2026-12-01",
+   "fajr": "05:56",
+   "sunrise": "07:27",
+   "dhuhr": "12:21",
+   "asr": "14:56",
+   "maghrib": "17:14",
+   "isha": "18:42"
+  },
+  {
+   "date": "2026-12-15",
+   "fajr": "06:06",
+   "sunrise": "07:39",
+   "dhuhr": "12:27",
+   "asr": "14:57",
+   "maghrib": "17:15",
+   "isha": "18:44"
+  },
+  {
+   "date": "2027-01-01",
+   "fajr": "06:14",
+   "sunrise": "07:46",
+   "dhuhr": "12:36",
+   "asr": "15:07",
+   "maghrib": "17:24",
+   "isha": "18:53"
+  },
+  {
+   "date": "2027-01-15",
+   "fajr": "06:14",
+   "sunrise": "07:46",
+   "dhuhr": "12:42",
+   "asr": "15:18",
+   "maghrib": "17:37",
+   "isha": "19:04"
+  }
+ ]
+}

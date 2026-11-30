@@ -1,0 +1,125 @@
+{
+ "id": "azrou",
+ "source": "https://www.habous.gov.ma/data/horaires-2026-10.js and horaires-2026-11.js (data behind https://www.habous.gov.ma/ prayer widget, city code 103)",
+ "authority": "Ministry of Habous and Islamic Affairs (وزارة الأوقاف والشؤون الإسلامية), Kingdom of Morocco",
+ "fetched": "2026-12-01",
+ "note": "Ministry site publishes only the current and previous month (Oct-Nov 2026 at fetch time; other months 404). Times are labelled GMT by the ministry and fit UTC+0 (not Morocco legal UTC+1), so timezone is Etc/UTC.",
+ "location": {
+  "name": "Azrou",
+  "latitude": 33.4342,
+  "longitude": -5.2211,
+  "timezone": "Etc/UTC",
+  "coordinates_source": "OpenStreetMap city centre"
+ },
+ "asr": "shafi",
+ "days": [
+  {
+   "date": "2026-10-01",
+   "fajr": "04:47",
+   "sunrise": "06:08",
+   "dhuhr": "12:16",
+   "asr": "15:33",
+   "maghrib": "18:13",
+   "isha": "19:23"
+  },
+  {
+   "date": "2026-10-05",
+   "fajr": "04:50",
+   "sunrise": "06:11",
+   "dhuhr": "12:14",
+   "asr": "15:29",
+   "maghrib": "18:08",
+   "isha": "19:18"
+  },
+  {
+   "date": "2026-10-10",
+   "fajr": "04:54",
+   "sunrise": "06:15",
+   "dhuhr": "12:13",
+   "asr": "15:25",
+   "maghrib": "18:01",
+   "isha": "19:11"
+  },
+  {
+   "date": "2026-10-15",
+   "fajr": "04:57",
+   "sunrise": "06:18",
+   "dhuhr": "12:12",
+   "asr": "15:20",
+   "maghrib": "17:55",
+   "isha": "19:05"
+  },
+  {
+   "date": "2026-10-20",
+   "fajr": "05:01",
+   "sunrise": "06:22",
+   "dhuhr": "12:11",
+   "asr": "15:16",
+   "maghrib": "17:49",
+   "isha": "19:00"
+  },
+  {
+   "date": "2026-10-25",
+   "fajr": "05:05",
+   "sunrise": "06:26",
+   "dhuhr": "12:10",
+   "asr": "15:12",
+   "maghrib": "17:44",
+   "isha": "18:55"
+  },
+  {
+   "date": "2026-11-01",
+   "fajr": "05:10",
+   "sunrise": "06:32",
+   "dhuhr": "12:10",
+   "asr": "15:06",
+   "maghrib": "17:37",
+   "isha": "18:48"
+  },
+  {
+   "date": "2026-11-05",
+   "fajr": "05:13",
+   "sunrise": "06:36",
+   "dhuhr": "12:10",
+   "asr": "15:04",
+   "maghrib": "17:33",
+   "isha": "18:45"
+  },
+  {
+   "date": "2026-11-10",
+   "fajr": "05:17",
+   "sunrise": "06:40",
+   "dhuhr": "12:10",
+   "asr": "15:01",
+   "maghrib": "17:29",
+   "isha": "18:42"
+  },
+  {
+   "date": "2026-11-15",
+   "fajr": "05:21",
+   "sunrise": "06:45",
+   "dhuhr": "12:11",
+   "asr": "14:58",
+   "maghrib": "17:26",
+   "isha": "18:39"
+  },
+  {
+   "date": "2026-11-20",
+   "fajr": "05:25",
+   "sunrise": "06:49",
+   "dhuhr": "12:12",
+   "asr": "14:56",
+   "maghrib": "17:24",
+   "isha": "18:38"
+  },
+  {
+   "date": "2026-11-25",
+   "fajr": "05:29",
+   "sunrise": "06:54",
+   "dhuhr": "12:13",
+   "asr": "14:55",
+   "maghrib": "17:22",
+   "isha": "18:36"
+  }
+ ]
+}

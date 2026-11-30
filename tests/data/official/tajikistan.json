@@ -1,0 +1,184 @@
+{
+ "id": "tajikistan",
+ "source": "https://shuroiulamo.tj/tj/namaz (monthly table via POST https://shuroiulamo.tj/tj/namaz/ntime, fmonth=MM&fyear=2026)",
+ "authority": "Маркази исломии Ҷумҳурии Тоҷикистон / Шӯрои уламо (Islamic Centre of the Republic of Tajikistan)",
+ "fetched": "2026-12-01",
+ "location": {
+  "name": "Dushanbe",
+  "latitude": 38.5598,
+  "longitude": 68.787,
+  "timezone": "Asia/Dushanbe"
+ },
+ "asr": "hanafi",
+ "note": "Dhuhr omitted: published as a fixed 12:40 all year (administrative, not astronomical). Sunrise omitted: the table shows only the end of Bomdod and a 'makruh' window before Shom. Fajr/asr/maghrib/isha are the start times of the published ranges. Asr assumed hanafi (Tajik Hanafi practice; not stated).",
+ "days": [
+  {
+   "date": "2026-01-01",
+   "fajr": "06:00",
+   "asr": "15:21",
+   "maghrib": "17:22",
+   "isha": "18:52"
+  },
+  {
+   "date": "2026-01-15",
+   "fajr": "05:58",
+   "asr": "15:35",
+   "maghrib": "17:36",
+   "isha": "19:06"
+  },
+  {
+   "date": "2026-02-01",
+   "fajr": "05:59",
+   "asr": "15:52",
+   "maghrib": "17:53",
+   "isha": "19:23"
+  },
+  {
+   "date": "2026-02-15",
+   "fajr": "05:45",
+   "asr": "16:06",
+   "maghrib": "18:09",
+   "isha": "19:39"
+  },
+  {
+   "date": "2026-03-01",
+   "fajr": "05:29",
+   "asr": "16:20",
+   "maghrib": "18:26",
+   "isha": "19:56"
+  },
+  {
+   "date": "2026-03-15",
+   "fajr": "05:08",
+   "asr": "16:34",
+   "maghrib": "18:40",
+   "isha": "20:10"
+  },
+  {
+   "date": "2026-04-01",
+   "fajr": "04:42",
+   "asr": "16:51",
+   "maghrib": "18:57",
+   "isha": "20:27"
+  },
+  {
+   "date": "2026-04-15",
+   "fajr": "04:21",
+   "asr": "17:05",
+   "maghrib": "19:11",
+   "isha": "20:41"
+  },
+  {
+   "date": "2026-05-01",
+   "fajr": "03:56",
+   "asr": "17:21",
+   "maghrib": "19:27",
+   "isha": "20:57"
+  },
+  {
+   "date": "2026-05-15",
+   "fajr": "03:38",
+   "asr": "17:34",
+   "maghrib": "19:40",
+   "isha": "21:10"
+  },
+  {
+   "date": "2026-06-01",
+   "fajr": "03:26",
+   "asr": "17:47",
+   "maghrib": "19:53",
+   "isha": "21:23"
+  },
+  {
+   "date": "2026-06-15",
+   "fajr": "03:23",
+   "asr": "17:54",
+   "maghrib": "20:00",
+   "isha": "21:30"
+  },
+  {
+   "date": "2026-07-01",
+   "fajr": "03:27",
+   "asr": "18:03",
+   "maghrib": "20:04",
+   "isha": "21:34"
+  },
+  {
+   "date": "2026-07-15",
+   "fajr": "03:37",
+   "asr": "17:59",
+   "maghrib": "19:59",
+   "isha": "21:29"
+  },
+  {
+   "date": "2026-08-01",
+   "fajr": "03:53",
+   "asr": "17:45",
+   "maghrib": "19:45",
+   "isha": "21:15"
+  },
+  {
+   "date": "2026-08-15",
+   "fajr": "04:07",
+   "asr": "17:26",
+   "maghrib": "19:26",
+   "isha": "20:56"
+  },
+  {
+   "date": "2026-09-01",
+   "fajr": "04:24",
+   "asr": "17:05",
+   "maghrib": "19:06",
+   "isha": "20:36"
+  },
+  {
+   "date": "2026-09-15",
+   "fajr": "04:36",
+   "asr": "16:46",
+   "maghrib": "18:44",
+   "isha": "20:14"
+  },
+  {
+   "date": "2026-10-01",
+   "fajr": "04:51",
+   "asr": "16:25",
+   "maghrib": "18:19",
+   "isha": "19:49"
+  },
+  {
+   "date": "2026-10-15",
+   "fajr": "05:05",
+   "asr": "16:03",
+   "maghrib": "17:57",
+   "isha": "19:27"
+  },
+  {
+   "date": "2026-11-01",
+   "fajr": "05:22",
+   "asr": "15:42",
+   "maghrib": "17:36",
+   "isha": "19:06"
+  },
+  {
+   "date": "2026-11-15",
+   "fajr": "05:36",
+   "asr": "15:29",
+   "maghrib": "17:23",
+   "isha": "18:53"
+  },
+  {
+   "date": "2026-12-01",
+   "fajr": "05:51",
+   "asr": "15:21",
+   "maghrib": "17:16",
+   "isha": "18:46"
+  },
+  {
+   "date": "2026-12-15",
+   "fajr": "05:58",
+   "asr": "15:17",
+   "maghrib": "17:15",
+   "isha": "18:45"
+  }
+ ]
+}

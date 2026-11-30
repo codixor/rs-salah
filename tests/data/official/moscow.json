@@ -1,0 +1,232 @@
+{
+ "id": "moscow",
+ "source": "http://dummo.ru/files/praytime2025.pdf",
+ "authority": "Духовное управление мусульман Московской области (DUMMO, Spiritual Administration of Muslims of Moscow Region) — 'Расписание молитв на 2025 год. Московский регион'",
+ "fetched": "2026-12-01",
+ "location": {
+  "name": "Moscow, Zero Kilometre (coordinates and 151 m elevation as stated in DUMMO 2020 timetable)",
+  "latitude": 55.755786,
+  "longitude": 37.617633,
+  "timezone": "Europe/Moscow"
+ },
+ "asr": "shafi",
+ "note": "2026 PDF not published at the same URL (404); 2025 is the latest full-year official table. Location stated only in the 2020 edition; the 2025 edition is titled 'Московский регион'.",
+ "days": [
+  {
+   "date": "2025-01-01",
+   "fajr": "06:39",
+   "sunrise": "08:54",
+   "dhuhr": "12:39",
+   "asr": "13:54",
+   "maghrib": "16:13",
+   "isha": "18:05"
+  },
+  {
+   "date": "2025-01-15",
+   "fajr": "06:34",
+   "sunrise": "08:44",
+   "dhuhr": "12:44",
+   "asr": "14:11",
+   "maghrib": "16:34",
+   "isha": "18:23"
+  },
+  {
+   "date": "2025-02-01",
+   "fajr": "06:15",
+   "sunrise": "08:18",
+   "dhuhr": "12:48",
+   "asr": "14:38",
+   "maghrib": "17:09",
+   "isha": "18:51"
+  },
+  {
+   "date": "2025-02-15",
+   "fajr": "05:50",
+   "sunrise": "07:49",
+   "dhuhr": "12:49",
+   "asr": "15:01",
+   "maghrib": "17:39",
+   "isha": "19:17"
+  },
+  {
+   "date": "2025-03-01",
+   "fajr": "05:18",
+   "sunrise": "07:15",
+   "dhuhr": "12:47",
+   "asr": "15:23",
+   "maghrib": "18:09",
+   "isha": "19:46"
+  },
+  {
+   "date": "2025-03-15",
+   "fajr": "04:39",
+   "sunrise": "06:40",
+   "dhuhr": "12:43",
+   "asr": "15:43",
+   "maghrib": "18:38",
+   "isha": "20:16"
+  },
+  {
+   "date": "2025-04-01",
+   "fajr": "03:45",
+   "sunrise": "05:55",
+   "dhuhr": "12:38",
+   "asr": "16:04",
+   "maghrib": "19:13",
+   "isha": "20:57"
+  },
+  {
+   "date": "2025-04-15",
+   "fajr": "02:53",
+   "sunrise": "05:19",
+   "dhuhr": "12:35",
+   "asr": "16:19",
+   "maghrib": "19:41",
+   "isha": "21:36"
+  },
+  {
+   "date": "2025-05-01",
+   "fajr": "02:11",
+   "sunrise": "04:41",
+   "dhuhr": "12:32",
+   "asr": "16:33",
+   "maghrib": "20:13",
+   "isha": "22:18"
+  },
+  {
+   "date": "2025-05-15",
+   "fajr": "01:59",
+   "sunrise": "04:13",
+   "dhuhr": "12:31",
+   "asr": "16:44",
+   "maghrib": "20:40",
+   "isha": "22:41"
+  },
+  {
+   "date": "2025-06-01",
+   "fajr": "01:50",
+   "sunrise": "03:48",
+   "dhuhr": "12:32",
+   "asr": "16:55",
+   "maghrib": "21:07",
+   "isha": "23:06"
+  },
+  {
+   "date": "2025-06-15",
+   "fajr": "01:48",
+   "sunrise": "03:39",
+   "dhuhr": "12:35",
+   "asr": "17:02",
+   "maghrib": "21:21",
+   "isha": "23:12"
+  },
+  {
+   "date": "2025-07-01",
+   "fajr": "01:52",
+   "sunrise": "03:45",
+   "dhuhr": "12:38",
+   "asr": "17:04",
+   "maghrib": "21:22",
+   "isha": "23:14"
+  },
+  {
+   "date": "2025-07-15",
+   "fajr": "02:00",
+   "sunrise": "04:01",
+   "dhuhr": "12:41",
+   "asr": "17:02",
+   "maghrib": "21:09",
+   "isha": "23:00"
+  },
+  {
+   "date": "2025-08-01",
+   "fajr": "02:11",
+   "sunrise": "04:30",
+   "dhuhr": "12:41",
+   "asr": "16:51",
+   "maghrib": "20:41",
+   "isha": "22:36"
+  },
+  {
+   "date": "2025-08-15",
+   "fajr": "02:21",
+   "sunrise": "04:57",
+   "dhuhr": "12:39",
+   "asr": "16:36",
+   "maghrib": "20:10",
+   "isha": "22:19"
+  },
+  {
+   "date": "2025-09-01",
+   "fajr": "03:09",
+   "sunrise": "05:29",
+   "dhuhr": "12:34",
+   "asr": "16:12",
+   "maghrib": "19:28",
+   "isha": "21:18"
+  },
+  {
+   "date": "2025-09-15",
+   "fajr": "03:50",
+   "sunrise": "05:56",
+   "dhuhr": "12:30",
+   "asr": "15:48",
+   "maghrib": "18:52",
+   "isha": "20:33"
+  },
+  {
+   "date": "2025-10-01",
+   "fajr": "04:28",
+   "sunrise": "06:27",
+   "dhuhr": "12:24",
+   "asr": "15:18",
+   "maghrib": "18:10",
+   "isha": "19:46"
+  },
+  {
+   "date": "2025-10-15",
+   "fajr": "04:57",
+   "sunrise": "06:55",
+   "dhuhr": "12:20",
+   "asr": "14:51",
+   "maghrib": "17:34",
+   "isha": "19:10"
+  },
+  {
+   "date": "2025-11-01",
+   "fajr": "05:30",
+   "sunrise": "07:31",
+   "dhuhr": "12:18",
+   "asr": "14:20",
+   "maghrib": "16:54",
+   "isha": "18:34"
+  },
+  {
+   "date": "2025-11-15",
+   "fajr": "05:54",
+   "sunrise": "08:00",
+   "dhuhr": "12:19",
+   "asr": "14:00",
+   "maghrib": "16:27",
+   "isha": "18:12"
+  },
+  {
+   "date": "2025-12-01",
+   "fajr": "06:18",
+   "sunrise": "08:30",
+   "dhuhr": "12:24",
+   "asr": "13:46",
+   "maghrib": "16:07",
+   "isha": "17:57"
+  },
+  {
+   "date": "2025-12-15",
+   "fajr": "06:32",
+   "sunrise": "08:48",
+   "dhuhr": "12:30",
+   "asr": "13:43",
+   "maghrib": "16:01",
+   "isha": "17:55"
+  }
+ ]
+}
