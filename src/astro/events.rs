@@ -105,8 +105,9 @@ impl SolarDay {
             let current = expected + wrap_180(self.hour_angle(m) - expected);
             m += (target - current) / SIDEREAL_RATE;
         }
-        let hours = m * 24.0;
-        (hours.is_finite() && (-24.0..=48.0).contains(&hours)).then_some(hours)
+        // No range filter here: a divergence must surface as a bad value,
+        // not be disguised as "no event" (`None` means |cos H| > 1 only).
+        Some(m * 24.0)
     }
 
     /// Asr in UT hours: the afternoon time when an object's shadow equals
