@@ -65,6 +65,11 @@ impl Adjustments {
 }
 
 /// Correction for Fajr and Isha at high latitudes.
+///
+/// A portion rule bounds Fajr to the last part of the night that ends at
+/// its sunrise, and Isha to the first part of the night that starts at its
+/// sunset (each night measured from sunset to the next sunrise). A time
+/// replaced by a rule reports [`TimeStatus::Adjusted`](crate::TimeStatus).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum HighLatitudeRule {
@@ -74,22 +79,30 @@ pub enum HighLatitudeRule {
     MiddleOfNight,
     /// Fajr and Isha bounded by one seventh of the night.
     SeventhOfNight,
-    /// Fajr and Isha bounded by the angle's fraction of the night.
+    /// Fajr and Isha bounded by angle/60 of the night. An Isha interval
+    /// has no angle and is left as is.
     TwilightAngle,
-    /// No correction, then one seventh only where Fajr or Isha is missing
-    /// or outside its night portion.
+    /// No correction, then one seventh only where it is needed: Fajr when
+    /// it is missing or falls in the first half of its night, Isha when it
+    /// is missing or not before Midnight. Replaced times report
+    /// `Adjusted(SeventhOfNight)`.
     Automatic,
 }
 
-/// What to do when the Sun never rises or never sets.
+/// What to do when the Sun never rises or never sets on the date.
+///
+/// The substitute times keep their distance from the date's own Dhuhr, which
+/// is always the real one; they report [`TimeStatus::Polar`](crate::TimeStatus).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum PolarRule {
     /// Report the times as unavailable.
     Unavailable,
-    /// Use the nearest latitude where the Sun rises and sets.
+    /// Use the nearest latitude, in 0.5° steps toward the equator on the
+    /// same meridian, where the Sun rises and sets on the date.
     NearestLatitude,
-    /// Use the closest day on which the Sun rises and sets.
+    /// Use the closest date, within ±183 days (the earlier on a tie), on
+    /// which the Sun rises and sets.
     ClosestDay,
 }
 
@@ -97,11 +110,11 @@ pub enum PolarRule {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Shafaq {
-    /// The committee's general rule.
+    /// The committee's general rule (published).
     General,
-    /// Red twilight.
+    /// Red twilight (fitted to the committee's timetable).
     Ahmer,
-    /// White twilight.
+    /// White twilight (fitted to the committee's timetable).
     Abyad,
 }
 

@@ -58,6 +58,11 @@ pub struct MethodParams {
     pub high_latitude: HighLatitudeRule,
     /// How the night is measured for Midnight and the last third.
     pub midnight: MidnightMode,
+    /// Fajr and Isha from the Moonsighting Committee's seasonal functions of
+    /// latitude and day of the year, combined with the Fajr angle and an
+    /// Isha angle as the committee describes. Only the Moonsighting
+    /// Committee method sets it; `Params::shafaq` picks the Isha variant.
+    pub seasonal: bool,
 }
 
 /// A calculation method.
@@ -74,6 +79,8 @@ pub enum Method {
     Isna,
     /// Umm al-Qura University, Makkah.
     UmmAlQura,
+    /// Moonsighting Committee Worldwide: seasonal Fajr and Isha.
+    MoonsightingCommittee,
     /// Caller-defined: starts from the MWL parameters; edit `Params::method`.
     Custom,
 }
@@ -86,6 +93,7 @@ impl Method {
         Method::Karachi,
         Method::Isna,
         Method::UmmAlQura,
+        Method::MoonsightingCommittee,
         Method::Custom,
     ];
 
@@ -109,6 +117,20 @@ impl Method {
                 },
                 ..BASE
             },
+            // moonsighting.com/how-we.html: Zuhr 5 min after zenith, Maghrib
+            // 3 min after sunset; Fajr and Isha are compared with 18°.
+            Method::MoonsightingCommittee => MethodParams {
+                fajr_angle: 18.0,
+                isha: IshaRule::Angle(18.0),
+                adjustments: Adjustments {
+                    dhuhr: 5,
+                    maghrib: 3,
+                    ..Adjustments::ZERO
+                },
+                high_latitude: HighLatitudeRule::None,
+                seasonal: true,
+                ..BASE
+            },
         }
     }
 
@@ -120,6 +142,7 @@ impl Method {
             Method::Karachi => "karachi",
             Method::Isna => "isna",
             Method::UmmAlQura => "umm_al_qura",
+            Method::MoonsightingCommittee => "moonsighting",
             Method::Custom => "custom",
         }
     }
@@ -139,4 +162,5 @@ const BASE: MethodParams = MethodParams {
     elevation: false,
     high_latitude: HighLatitudeRule::Automatic,
     midnight: MidnightMode::Standard,
+    seasonal: false,
 };

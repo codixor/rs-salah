@@ -4,7 +4,9 @@
 mod astro;
 mod coords;
 mod error;
+mod high_latitude;
 mod method;
+mod moonsighting;
 mod params;
 mod times;
 

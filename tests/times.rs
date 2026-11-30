@@ -4,7 +4,8 @@ use jiff::civil::{Date, date};
 use jiff::tz::{Offset, TimeZone};
 use proptest::prelude::*;
 use rs_salah::{
-    Coordinates, Error, Madhab, Method, Params, Prayer, PrayerTimes, Reason, Rounding, TimeStatus,
+    Coordinates, Error, HighLatitudeRule, Madhab, Method, Params, Prayer, PrayerTimes, Reason,
+    Rounding, TimeStatus,
 };
 
 fn tz(name: &str) -> TimeZone {
@@ -56,12 +57,6 @@ proptest! {
         let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
         if let Some(v) = all {
             for (i, w) in v.windows(2).enumerate() {
-                // Above 45° the uncorrected Isha can pass the night's midpoint
-                // (e.g. ISNA 15° at 51° N in June); placing it inside the night
-                // is the high-latitude rules' job.
-                if ORDER[i] == Prayer::Isha && lat.abs() > 45.0 {
-                    continue;
-                }
                 if ORDER[i] == Prayer::Sunset {
                     prop_assert!(w[0] <= w[1], "{:?} {:?}", ORDER[i], v);
                 } else {
@@ -199,12 +194,25 @@ fn isha_after_midnight() {
             None => assert!(matches!(t.status(Prayer::Isha), TimeStatus::Unavailable(_))),
         }
     };
+    // Uncorrected times (no high-latitude rule).
+    let uncorrected = |m: Method| {
+        let mut p = Params::new(m);
+        p.method.high_latitude = HighLatitudeRule::None;
+        p
+    };
     let london = tz("Europe/London");
-    let karachi = times(d, 51.5074, -0.1278, &london, &Params::new(Method::Karachi));
+    let karachi = times(d, 51.5074, -0.1278, &london, &uncorrected(Method::Karachi));
     check(&karachi);
     assert_eq!(
         karachi.status(Prayer::Isha),
         TimeStatus::Unavailable(Reason::SunNeverReachesAngle)
+    );
+    // The default (Automatic) supplies it from the first seventh of the night.
+    let corrected = times(d, 51.5074, -0.1278, &london, &Params::new(Method::Karachi));
+    check(&corrected);
+    assert_eq!(
+        corrected.status(Prayer::Isha),
+        TimeStatus::Adjusted(HighLatitudeRule::SeventhOfNight)
     );
     // Paris with ISNA 15°: Isha exists and falls after local midnight.
     let paris = times(
@@ -212,7 +220,7 @@ fn isha_after_midnight() {
         48.8566,
         2.3522,
         &tz("Europe/Paris"),
-        &Params::new(Method::Isna),
+        &uncorrected(Method::Isna),
     );
     check(&paris);
     assert_eq!(paris.get(Prayer::Isha).unwrap().date(), date(2026, 6, 22));
