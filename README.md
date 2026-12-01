@@ -12,7 +12,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
-- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85; CI builds
+- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
   with the committed `Cargo.lock`.
 
 ## Install
