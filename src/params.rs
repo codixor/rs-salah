@@ -113,14 +113,28 @@ pub enum HighLatitudeRule {
     /// angles above 60 degrees are invalid with this rule. An Isha interval
     /// has no angle and is left as is.
     TwilightAngle,
-    /// The middle of the night below 48° latitude (north or south) and one
-    /// seventh of the night from 48°, applied every day like those rules:
-    /// Fajr no earlier and Isha no later than the bound. Isha is also kept
-    /// no later than Midnight. When Maghrib is later than Midnight, Isha is
-    /// unavailable ([`crate::Reason::MaghribAfterMidnight`]). Times move smoothly through the
-    /// year; replaced times report `Adjusted(MiddleOfNight)` or
-    /// `Adjusted(SeventhOfNight)`.
+    /// A portion of the night chosen by latitude (north or south): the
+    /// middle of the night up to 43°, one seventh from 48°, and a fraction
+    /// that falls linearly from one half to one seventh in between. It is
+    /// applied every day like the fixed rules: Fajr no earlier and Isha no
+    /// later than the bound. Isha is also kept no later than Midnight. When
+    /// Maghrib is later than Midnight, Isha is unavailable
+    /// ([`crate::Reason::MaghribAfterMidnight`]). Times move smoothly
+    /// through the year and from one latitude to the next. Replaced times
+    /// report `Adjusted(MiddleOfNight)` up to 43°, `Adjusted(SeventhOfNight)`
+    /// from 48° and `Adjusted(Automatic)` in between.
     Automatic,
+    /// The automatic rule from 0.1.0, used by [`Method::Fribourg`]: half
+    /// the night below 48° and one seventh at or above 48° north or south.
+    /// Isha has the same Midnight limit as [`Self::Automatic`]. A corrected
+    /// time reports the fixed rule used at that latitude.
+    AutomaticUnblended,
+}
+
+impl HighLatitudeRule {
+    pub(crate) fn limits_isha_to_midnight(self) -> bool {
+        matches!(self, Self::Automatic | Self::AutomaticUnblended)
+    }
 }
 
 /// What to do when the Sun never rises or never sets on the date.
@@ -160,7 +174,11 @@ pub enum Shafaq {
 /// Methods whose [`Basis`] is [`Basis::FittedPoor`] or [`Basis::Unverified`]
 /// need [`Params::allow_unverified`]: without it,
 /// [`PrayerTimes::compute`](crate::PrayerTimes::compute) returns
-/// [`Error::UnverifiedMethod`](crate::Error::UnverifiedMethod).
+/// [`Error::UnverifiedMethod`](crate::Error::UnverifiedMethod). The check
+/// goes by the method named in [`Params::new`], not by the values: it is a
+/// reminder, not a guarantee. Replacing [`Params::method`] afterwards keeps
+/// the original name and its check, and values passed to
+/// [`Params::custom`] are never checked.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub struct Params {

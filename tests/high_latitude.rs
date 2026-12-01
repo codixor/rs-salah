@@ -336,8 +336,9 @@ fn automatic_isha_adjusted_before_midnight() {
     }
 }
 
-/// `Automatic` bounds Fajr and Isha every day (the middle of the night below
-/// 48°, one seventh from 48°), so neither jumps between consecutive days.
+/// `Automatic` bounds Fajr and Isha every day (the middle of the night up to
+/// 43°, one seventh from 48°, blended between), so neither jumps between
+/// consecutive days.
 /// Before 0.1.0 it applied no correction until the raw time failed: London
 /// MWL Fajr went 01:18 -> 03:49 on 22-23 May and Isha 23:23 -> 21:56 on
 /// 13-14 May 2026.
@@ -440,7 +441,7 @@ proptest::proptest! {
         lon in -180.0f64..180.0,
         day in 0i32..109_572,
         method in 0usize..Method::ALL.len(),
-        rule in 0usize..5,
+        rule in 0usize..6,
     ) {
         let d = date(1900, 1, 1).checked_add(jiff::Span::new().days(day)).unwrap();
         let zone = TimeZone::fixed(
@@ -453,6 +454,7 @@ proptest::proptest! {
             HighLatitudeRule::SeventhOfNight,
             HighLatitudeRule::TwilightAngle,
             HighLatitudeRule::Automatic,
+            HighLatitudeRule::AutomaticUnblended,
         ][rule];
         let t = times(d, lat, lon, &zone, &params);
         if let (Some(m), Some(i)) = (t.get(Prayer::Maghrib), t.get(Prayer::Isha)) {
@@ -517,4 +519,148 @@ fn twilight_angle_rejects_portions_larger_than_the_night() {
     params.method.high_latitude = HighLatitudeRule::None;
     params.method.fajr_angle = 75.0;
     assert!(compute(&params).is_ok());
+}
+
+/// `Automatic` has no cliff in latitude. Before, it switched from the middle
+/// of the night to one seventh at exactly 48°: on 21 June 2026 (MWL) Fajr
+/// was 00:58 at 47.99° and 03:08 at 48.00°.
+#[test]
+fn automatic_is_continuous_across_latitude() {
+    let zone = TimeZone::fixed(jiff::tz::offset(1));
+    let params = exact(Method::Mwl);
+    assert_eq!(params.method.high_latitude, HighLatitudeRule::Automatic);
+    for d in [date(2026, 3, 20), date(2026, 6, 21), date(2026, 12, 21)] {
+        for south in [false, true] {
+            // 40.00° to 55.00° in steps of 0.01° (about 1.1 km).
+            let at = |i: i32| {
+                let lat = f64::from(4000 + i) / 100.0;
+                times(d, if south { -lat } else { lat }, 11.0, &zone, &params)
+            };
+            let mut before = at(0);
+            for i in 1..=1500 {
+                let here = at(i);
+                for prayer in [Prayer::Fajr, Prayer::Isha] {
+                    let (a, b) = (
+                        secs(before.get(prayer).unwrap()),
+                        secs(here.get(prayer).unwrap()),
+                    );
+                    assert!(
+                        (a - b).abs() <= 120,
+                        "{d} south {south} {prayer:?} at step {i}: moved {} s",
+                        (a - b).abs()
+                    );
+                }
+                before = here;
+            }
+        }
+    }
+}
+
+/// What a time replaced by `Automatic` reports: the fixed rule it equals up
+/// to 43° and from 48°, and `Automatic` itself in the blended band.
+#[test]
+fn automatic_reports_its_rule() {
+    let zone = TimeZone::fixed(jiff::tz::offset(1));
+    let params = exact(Method::Mwl);
+    let d = date(2026, 6, 21);
+    for (lat, rule) in [
+        (47.0, HighLatitudeRule::Automatic),
+        (48.0, HighLatitudeRule::SeventhOfNight),
+        (51.5, HighLatitudeRule::SeventhOfNight),
+    ] {
+        let t = times(d, lat, 11.0, &zone, &params);
+        assert_eq!(
+            t.status(Prayer::Fajr),
+            TimeStatus::Adjusted(rule),
+            "latitude {lat}"
+        );
+    }
+    // At 48° the blend meets the seventh exactly.
+    let mut seventh = params;
+    seventh.method.high_latitude = HighLatitudeRule::SeventhOfNight;
+    assert_eq!(
+        times(d, 48.0, 11.0, &zone, &params).get(Prayer::Fajr),
+        times(d, 48.0, 11.0, &zone, &seventh).get(Prayer::Fajr)
+    );
+}
+
+#[test]
+fn automatic_applies_the_expected_night_fraction() {
+    use rs_salah::IshaRule;
+    let d = date(2026, 6, 21);
+    let zone = TimeZone::UTC;
+    let mut params = exact(Method::Mwl);
+    // Neither angle is reachable at these latitudes on the summer solstice.
+    params.method.fajr_angle = 25.0;
+    params.method.isha = IshaRule::Angle(25.0);
+    for (lat, fraction, rule) in [
+        (43.0, 0.5, HighLatitudeRule::MiddleOfNight),
+        (45.5, 9.0 / 28.0, HighLatitudeRule::Automatic),
+        (48.0, 1.0 / 7.0, HighLatitudeRule::SeventhOfNight),
+    ] {
+        let today = times(d, lat, 11.0, &zone, &params);
+        let before = times(d.yesterday().unwrap(), lat, 11.0, &zone, &params);
+        let after = times(d.tomorrow().unwrap(), lat, 11.0, &zone, &params);
+        let at = |t: &PrayerTimes, p| secs(t.get(p).unwrap()) as f64;
+        let sunrise = at(&today, Prayer::Sunrise);
+        let sunset = at(&today, Prayer::Sunset);
+        let fajr = sunrise - fraction * (sunrise - at(&before, Prayer::Sunset));
+        let isha = sunset + fraction * (at(&after, Prayer::Sunrise) - sunset);
+        for (prayer, expected) in [
+            (Prayer::Fajr, fajr),
+            (Prayer::Isha, isha.min(at(&today, Prayer::Midnight))),
+        ] {
+            assert_eq!(
+                today.status(prayer),
+                TimeStatus::Adjusted(rule),
+                "{lat} {prayer:?}"
+            );
+            // Public timestamps are rounded to the nearest second.
+            assert!(
+                (at(&today, prayer) - expected).abs() <= 1.0,
+                "{lat} {prayer:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fribourg_keeps_the_published_copenhagen_summer_schedule() {
+    use jiff::civil::time;
+    let params = Params::new(Method::Fribourg).allow_unverified();
+    let t = times(
+        date(2026, 6, 21),
+        55.6761,
+        12.5683,
+        &tz("Europe/Copenhagen"),
+        &params,
+    );
+    for (prayer, expected) in [
+        (Prayer::Fajr, time(3, 30, 0, 0)),
+        (Prayer::Isha, time(23, 12, 0, 0)),
+        (Prayer::Midnight, time(0, 44, 0, 0)),
+    ] {
+        assert_eq!(
+            t.get(prayer).map(ZonedDateTime::time),
+            Some(expected),
+            "{prayer:?}"
+        );
+    }
+}
+
+#[test]
+fn moving_the_next_fajr_can_move_midnight_and_isha_later() {
+    use jiff::civil::time;
+    use rs_salah::{IshaRule, MethodParams};
+    let zone = TimeZone::fixed(jiff::tz::offset(1));
+    let mut params = Params::custom(MethodParams::new(25.0, IshaRule::Angle(25.0)));
+    for (rule, expected) in [
+        (HighLatitudeRule::AutomaticUnblended, time(22, 12, 0, 0)),
+        (HighLatitudeRule::Automatic, time(22, 48, 0, 0)),
+    ] {
+        params.method.high_latitude = rule;
+        let t = times(date(2026, 6, 21), 45.0, 11.0, &zone, &params);
+        assert_eq!(t.get(Prayer::Isha).unwrap().time(), expected);
+        assert_eq!(t.get(Prayer::Isha), t.get(Prayer::Midnight));
+    }
 }
