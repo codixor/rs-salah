@@ -62,9 +62,10 @@ A time can be missing, for example Isha in a high-latitude summer.
 by a high-latitude or polar rule, or is unavailable and why.
 
 Most methods default to the `Automatic` high-latitude rule: Fajr no earlier
-and Isha no later than the middle of the night below 48° latitude, or than
-one seventh of the night from 48°, applied every day so times change
-smoothly through the year. If the displayed Maghrib is already later than Midnight,
+and Isha no later than a portion of the night set by latitude: the middle of
+the night up to 43°, one seventh from 48°, and a fraction that falls linearly
+between the two. It is applied every day, so times change smoothly through
+the year and from one latitude to the next. If the displayed Maghrib is already later than Midnight,
 `Automatic` reports Isha as unavailable with `Reason::MaghribAfterMidnight`.
 
 A date skipped entirely by the local time zone yields `Error::SkippedDate`.

@@ -38,28 +38,45 @@ impl Night {
     }
 }
 
+/// The latitude, in degrees north or south, up to which `Automatic` bounds
+/// Fajr and Isha by the middle of the night.
+pub(crate) const AUTOMATIC_MIDDLE_TO_DEG: f64 = 43.0;
+
 /// The latitude, in degrees north or south, from which `Automatic` bounds
-/// Fajr and Isha by one seventh of the night instead of its middle.
+/// Fajr and Isha by one seventh of the night.
 pub(crate) const AUTOMATIC_SEVENTH_FROM_DEG: f64 = 48.0;
 
-/// The fixed rule `rule` stands for at `latitude`.
-fn resolve(rule: HighLatitudeRule, latitude: f64) -> HighLatitudeRule {
+/// The fraction of the night `rule` allows at `latitude`, for a twilight of
+/// `angle_deg`, and the rule a replaced time reports.
+///
+/// `Automatic` is the middle of the night up to 43°, one seventh from 48°,
+/// and a fraction that falls linearly from one to the other in between, so
+/// two places a short distance apart never get times hours apart. In that
+/// band a replaced time reports `Automatic` itself.
+fn bound(
+    rule: HighLatitudeRule,
+    latitude: f64,
+    angle_deg: Option<f64>,
+) -> Option<(f64, HighLatitudeRule)> {
+    const MIDDLE: f64 = 0.5;
+    const SEVENTH: f64 = 1.0 / 7.0;
     match rule {
-        HighLatitudeRule::Automatic if latitude.abs() >= AUTOMATIC_SEVENTH_FROM_DEG => {
-            HighLatitudeRule::SeventhOfNight
+        HighLatitudeRule::None => None,
+        HighLatitudeRule::MiddleOfNight => Some((MIDDLE, rule)),
+        HighLatitudeRule::SeventhOfNight => Some((SEVENTH, rule)),
+        HighLatitudeRule::TwilightAngle => angle_deg.map(|a| (a / 60.0, rule)),
+        HighLatitudeRule::Automatic => {
+            let lat = latitude.abs();
+            Some(if lat <= AUTOMATIC_MIDDLE_TO_DEG {
+                (MIDDLE, HighLatitudeRule::MiddleOfNight)
+            } else if lat >= AUTOMATIC_SEVENTH_FROM_DEG {
+                (SEVENTH, HighLatitudeRule::SeventhOfNight)
+            } else {
+                let along = (lat - AUTOMATIC_MIDDLE_TO_DEG)
+                    / (AUTOMATIC_SEVENTH_FROM_DEG - AUTOMATIC_MIDDLE_TO_DEG);
+                (MIDDLE + (SEVENTH - MIDDLE) * along, rule)
+            })
         }
-        HighLatitudeRule::Automatic => HighLatitudeRule::MiddleOfNight,
-        other => other,
-    }
-}
-
-/// The fraction of the night a rule allows, for a twilight of `angle_deg`.
-fn portion(rule: HighLatitudeRule, angle_deg: Option<f64>) -> Option<f64> {
-    match rule {
-        HighLatitudeRule::MiddleOfNight => Some(0.5),
-        HighLatitudeRule::SeventhOfNight => Some(1.0 / 7.0),
-        HighLatitudeRule::TwilightAngle => angle_deg.map(|a| a / 60.0),
-        HighLatitudeRule::None | HighLatitudeRule::Automatic => None,
     }
 }
 
@@ -74,8 +91,7 @@ pub(crate) fn fajr(
     angle_deg: f64,
 ) -> Timed {
     let Ok(night) = night else { return raw };
-    let rule = resolve(rule, latitude);
-    let Some(p) = portion(rule, Some(angle_deg)) else {
+    let Some((p, rule)) = bound(rule, latitude, Some(angle_deg)) else {
         return raw;
     };
     let bound = night.last(p);
@@ -102,8 +118,7 @@ pub(crate) fn isha(
 ) -> Timed {
     let Ok(night) = night else { return raw };
     let automatic = rule == HighLatitudeRule::Automatic;
-    let rule = resolve(rule, latitude);
-    let Some(p) = portion(rule, angle_deg) else {
+    let Some((p, rule)) = bound(rule, latitude, angle_deg) else {
         return raw;
     };
     let mut bound = night.first(p);

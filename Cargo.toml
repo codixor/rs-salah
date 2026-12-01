@@ -10,7 +10,7 @@ readme = "README.md"
 keywords = ["salah", "prayer", "islam", "adhan", "qibla"]
 categories = ["date-and-time", "science"]
 # Research notes and reports stay in the repository, not in the package.
-exclude = ["docs/", ".github/"]
+exclude = ["docs/", ".github/", "tests/*.proptest-regressions"]
 
 [dependencies]
 jiff = "1"

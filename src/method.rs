@@ -539,7 +539,12 @@ impl Method {
                 ..angles(12.0, 12.0).with(adj(-1, -4, 4, 0, 3, 0))
             },
             Method::Switzerland => angles(18.0, 16.0).with(adj(0, -7, 5, 4, 7, 0)),
-            Method::Fribourg => angles(14.9, 11.2).with(adj(0, 0, 1, 1, 1, 19)),
+            // The association's table follows the 14.9° angle through the
+            // summer with no night-portion bound.
+            Method::Fribourg => MethodParams {
+                high_latitude: HighLatitudeRule::None,
+                ..angles(14.9, 11.2).with(adj(0, 0, 1, 1, 1, 19))
+            },
             Method::Uoif => angles(12.0, 12.0).with(adj(-5, 0, 5, 0, 3, 5)),
             Method::Paris => MethodParams {
                 fajr_angle: 15.9,
