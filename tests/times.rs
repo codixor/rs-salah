@@ -69,9 +69,22 @@ proptest! {
                 if high && ORDER[i] == Prayer::Isha {
                     continue;
                 }
+                // With no high-latitude rule (czech, luxembourg, munchen,
+                // whose timetables apply none) Isha may pass Midnight far
+                // from the authority's own latitude; with MiddleOfNight
+                // (eindhoven) Isha's minute adjustment can carry it past
+                // Midnight, as `HighLatitudeRule::MiddleOfNight` documents.
+                if ORDER[i] == Prayer::Isha
+                    && matches!(
+                        params.method.high_latitude,
+                        HighLatitudeRule::None | HighLatitudeRule::MiddleOfNight
+                    )
+                {
+                    continue;
+                }
                 // Sunset ≤ Maghrib, Maghrib ≤ Isha (a high-latitude rule can
-                // hold Isha at Maghrib) and Isha ≤ Midnight (below 48°
-                // `Automatic` bounds Isha by Midnight itself).
+                // hold Isha at Maghrib) and Isha ≤ Midnight (`Automatic`
+                // bounds Isha by Midnight itself).
                 if matches!(ORDER[i], Prayer::Sunset | Prayer::Maghrib | Prayer::Isha) {
                     prop_assert!(w[0] <= w[1], "{:?} {:?}", ORDER[i], v);
                 } else {

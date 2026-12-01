@@ -90,9 +90,8 @@ pub(crate) fn fajr(
 /// `angle_deg` the Isha angle (if Isha is an angle).
 ///
 /// `limit` is the middle of the night from sunset to the next Fajr as
-/// shown, less Isha's minute adjustment. When `Automatic` stands for the
-/// middle of the night, Isha is also kept before it, so the Isha shown never
-/// passes Midnight. Without that Fajr the middle of the night is used.
+/// shown, less Isha's minute adjustment. Under `Automatic`, Isha is also
+/// kept before it, so the Isha shown never passes Midnight.
 pub(crate) fn isha(
     rule: HighLatitudeRule,
     latitude: f64,
@@ -108,7 +107,7 @@ pub(crate) fn isha(
         return raw;
     };
     let mut bound = night.first(p);
-    if automatic && rule == HighLatitudeRule::MiddleOfNight {
+    if automatic {
         if let Ok(limit) = limit {
             bound = bound.min(limit);
         }

@@ -509,9 +509,9 @@ impl ResolvedDay {
         let midnight = night.map(|(s, len)| s + len / 2.0);
         let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
 
-        // Below the seventh-of-night latitude, `Automatic` also keeps Isha
-        // before the middle of the night to the next Fajr as shown (with its
-        // minute adjustment), so Isha never passes Midnight.
+        // `Automatic` also keeps Isha before the middle of the night to the
+        // next Fajr as shown (with its minute adjustment), so the Isha shown
+        // never passes Midnight.
         let fajr_middle = sunset.0.and_then(|s| {
             next_fajr
                 .0
