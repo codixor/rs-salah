@@ -336,24 +336,30 @@ fn automatic_isha_adjusted_before_midnight() {
     }
 }
 
-/// Automatic switches each of Fajr and Isha between the method angle and the
-/// seventh of the night at most once per season edge (two per year), and
-/// outside the switch days a time never moves more than 30 min from one day
-/// to the next.
+/// `Automatic` bounds Fajr and Isha every day (the middle of the night below
+/// 48°, one seventh from 48°), so neither jumps between consecutive days.
+/// Before 0.1.0 it applied no correction until the raw time failed: London
+/// MWL Fajr went 01:18 -> 03:49 on 22-23 May and Isha 23:23 -> 21:56 on
+/// 13-14 May 2026.
 #[test]
-fn automatic_switches_once_per_season_edge() {
+fn automatic_is_continuous_through_the_year() {
     let cities = [
-        ("London", 51.5074, -0.1278, "Europe/London"),
+        ("Milan", 45.4642, 9.19, "Europe/Rome"),
+        ("Zurich", 47.3769, 8.5417, "Europe/Zurich"),
         ("Paris", 48.8566, 2.3522, "Europe/Paris"),
+        ("London", 51.5074, -0.1278, "Europe/London"),
+        ("Berlin", 52.52, 13.405, "Europe/Berlin"),
+        ("Moscow", 55.7558, 37.6173, "Europe/Moscow"),
         ("Oslo", 59.9139, 10.7522, "Europe/Oslo"),
         ("Reykjavik", 64.1466, -21.9426, "Atlantic/Reykjavik"),
     ];
+    let mut worst = 0;
     for (name, lat, lon, zone) in cities {
         let zone = tz(zone);
-        for method in [Method::Mwl, Method::Isna] {
+        for method in [Method::Mwl, Method::Isna, Method::Egypt] {
             let params = exact(method);
             assert_eq!(params.method.high_latitude, HighLatitudeRule::Automatic);
-            let days: Vec<(Date, PrayerTimes)> = (0..365)
+            let days: Vec<(Date, PrayerTimes)> = (0..366)
                 .map(|i| {
                     let d = date(2026, 1, 1)
                         .checked_add(jiff::Span::new().days(i))
@@ -362,28 +368,24 @@ fn automatic_switches_once_per_season_edge() {
                 })
                 .collect();
             for prayer in [Prayer::Fajr, Prayer::Isha] {
-                let mut switches = Vec::new();
                 for w in days.windows(2) {
                     let ((_, a), (d, b)) = (&w[0], &w[1]);
-                    let adjusted = |t: &PrayerTimes| t.status(prayer) != TimeStatus::Computed;
                     let (ta, tb) = (secs(a.get(prayer).unwrap()), secs(b.get(prayer).unwrap()));
-                    if adjusted(a) != adjusted(b) {
-                        switches.push(*d);
-                    } else {
-                        let step = (tb - ta - 86_400).abs();
-                        assert!(
-                            step <= 1_800,
-                            "{name} {method:?} {prayer:?} {d}: moved {step} s"
-                        );
-                    }
+                    let step = (tb - ta - 86_400).abs();
+                    worst = worst.max(step);
+                    // A raw time speeds up on its last days before it
+                    // fails (Zurich, Egypt 19.5°, Fajr: 6.5 min then
+                    // 12 min to the middle of the night); the old jump was
+                    // up to 151 min.
+                    assert!(
+                        step <= 900,
+                        "{name} {method:?} {prayer:?} {d}: moved {step} s"
+                    );
                 }
-                assert!(
-                    switches.len() <= 2,
-                    "{name} {method:?} {prayer:?} switches on {switches:?}"
-                );
             }
         }
     }
+    println!("largest day-to-day step: {worst} s");
 }
 
 /// A high-latitude rule never puts Isha before Maghrib as shown. Maghrib-angle

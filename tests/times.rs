@@ -69,9 +69,10 @@ proptest! {
                 if high && ORDER[i] == Prayer::Isha {
                     continue;
                 }
-                // Sunset ≤ Maghrib, and Maghrib ≤ Isha (a high-latitude rule
-                // can hold Isha at Maghrib).
-                if matches!(ORDER[i], Prayer::Sunset | Prayer::Maghrib) {
+                // Sunset ≤ Maghrib, Maghrib ≤ Isha (a high-latitude rule can
+                // hold Isha at Maghrib) and Isha ≤ Midnight (below 48°
+                // `Automatic` bounds Isha by Midnight itself).
+                if matches!(ORDER[i], Prayer::Sunset | Prayer::Maghrib | Prayer::Isha) {
                     prop_assert!(w[0] <= w[1], "{:?} {:?}", ORDER[i], v);
                 } else {
                     prop_assert!(w[0] < w[1], "{:?} {:?}", ORDER[i], v);

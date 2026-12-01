@@ -90,15 +90,12 @@ pub enum HighLatitudeRule {
     /// angles above 60 degrees are invalid with this rule. An Isha interval
     /// has no angle and is left as is.
     TwilightAngle,
-    /// No correction, then one seventh only where it is needed: Fajr when
-    /// it is missing or falls in the first half of its night, Isha when it
-    /// is missing or not before the middle of the uncorrected night (sunset
-    /// to the next Fajr before any correction, with its minute adjustment;
-    /// an Isha angle with no such Fajr counts as past it). Both judgements
-    /// use uncorrected times only, so each prayer switches once into the
-    /// portion and once back per season. Replaced times report
-    /// `Adjusted(SeventhOfNight)`. Midnight and the last third still run
-    /// from sunset to the corrected next Fajr as shown.
+    /// The middle of the night below 48° latitude (north or south) and one
+    /// seventh of the night from 48°, applied every day like those rules:
+    /// Fajr no earlier and Isha no later than the bound. Below 48° Isha is
+    /// also kept no later than Midnight. Times move smoothly through the
+    /// year; replaced times report `Adjusted(MiddleOfNight)` or
+    /// `Adjusted(SeventhOfNight)`.
     Automatic,
 }
 

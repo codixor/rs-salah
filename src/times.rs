@@ -438,7 +438,7 @@ impl SolarDays {
                 ((t, TimeStatus::Computed), None)
             }
         };
-        high_latitude::isha(m.high_latitude, raw, night, angle, limit)
+        high_latitude::isha(m.high_latitude, self.latitude, raw, night, angle, limit)
     }
 }
 
@@ -457,6 +457,7 @@ impl ResolvedDay {
     fn fajr(&self, params: &Params, raw: Timed) -> Timed {
         self.project(high_latitude::fajr(
             params.method.high_latitude,
+            self.solar.latitude,
             raw,
             self.horizon.past_night(),
             params.method.fajr_angle,
@@ -484,8 +485,9 @@ impl ResolvedDay {
         };
 
         let next_raw = next.solar.fajr_raw(params, &next.horizon);
+        let next_fajr = next.fajr(params, next_raw);
         let (end_prayer, end) = match m.midnight {
-            MidnightMode::Standard => (Prayer::Fajr, next.fajr(params, next_raw)),
+            MidnightMode::Standard => (Prayer::Fajr, next_fajr),
             MidnightMode::SunsetToSunrise => (Prayer::Sunrise, next.computed(next.horizon.sunrise)),
         };
         // Both endpoints use their own day's polar substitution and offsets.
@@ -504,21 +506,15 @@ impl ResolvedDay {
         let midnight = night.map(|(s, len)| s + len / 2.0);
         let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
 
-        // Automatic uses the raw next Fajr so the Isha threshold does not
-        // move when Fajr switches to a night portion.
-        let raw_middle = sunset.0.and_then(|s| {
-            next.project(next_raw)
-                .0
-                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
-        });
-        let judge = match (raw_middle, m.isha) {
-            (Ok(t), _) => Ok(t),
-            (Err(_), IshaRule::Interval { .. }) => midnight,
-            (Err(e), IshaRule::Angle(_)) => Err(e),
-        };
+        // Below the seventh-of-night latitude, `Automatic` also keeps Isha
+        // before the middle of the night to the next Fajr as shown (with its
+        // minute adjustment), so Isha never passes Midnight.
+        let fajr_middle = sunset
+            .0
+            .and_then(|s| next_fajr.0.map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0));
         let isha_minutes = adjust[Prayer::Isha as usize];
-        // The Isha solver takes a threshold in the reference day's frame.
-        let limit = judge.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);
+        // The Isha solver takes its limit in the reference day's frame.
+        let limit = fajr_middle.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);
         let isha = not_before_maghrib(
             solar.isha(params, h, maghrib, limit),
             maghrib,

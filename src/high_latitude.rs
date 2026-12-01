@@ -27,11 +27,6 @@ impl Night {
         self.sunrise - self.sunset
     }
 
-    /// The middle of the night.
-    pub(crate) fn middle(self) -> f64 {
-        self.sunset + self.length() / 2.0
-    }
-
     /// The last `fraction` of the night begins here.
     pub(crate) fn last(self, fraction: f64) -> f64 {
         self.sunrise - self.length() * fraction
@@ -40,6 +35,21 @@ impl Night {
     /// The first `fraction` of the night ends here.
     pub(crate) fn first(self, fraction: f64) -> f64 {
         self.sunset + self.length() * fraction
+    }
+}
+
+/// The latitude, in degrees north or south, from which `Automatic` bounds
+/// Fajr and Isha by one seventh of the night instead of its middle.
+pub(crate) const AUTOMATIC_SEVENTH_FROM_DEG: f64 = 48.0;
+
+/// The fixed rule `rule` stands for at `latitude`.
+fn resolve(rule: HighLatitudeRule, latitude: f64) -> HighLatitudeRule {
+    match rule {
+        HighLatitudeRule::Automatic if latitude.abs() >= AUTOMATIC_SEVENTH_FROM_DEG => {
+            HighLatitudeRule::SeventhOfNight
+        }
+        HighLatitudeRule::Automatic => HighLatitudeRule::MiddleOfNight,
+        other => other,
     }
 }
 
@@ -53,22 +63,18 @@ fn portion(rule: HighLatitudeRule, angle_deg: Option<f64>) -> Option<f64> {
     }
 }
 
-/// Fajr after `rule`. `raw` is the uncorrected Fajr, `night` the night it
-/// ends and `angle_deg` the Fajr angle.
+/// Fajr after `rule` at `latitude`: no earlier than the start of the rule's
+/// last portion of the night it ends. `raw` is the uncorrected Fajr and
+/// `angle_deg` the Fajr angle.
 pub(crate) fn fajr(
     rule: HighLatitudeRule,
+    latitude: f64,
     raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: f64,
 ) -> Timed {
     let Ok(night) = night else { return raw };
-    if rule == HighLatitudeRule::Automatic {
-        // Missing, or in the first half of the night where it would meet Isha.
-        return match raw.0 {
-            Ok(t) if t >= night.middle() => raw,
-            _ => seventh(night.last(1.0 / 7.0)),
-        };
-    }
+    let rule = resolve(rule, latitude);
     let Some(p) = portion(rule, Some(angle_deg)) else {
         return raw;
     };
@@ -79,37 +85,34 @@ pub(crate) fn fajr(
     }
 }
 
-/// Isha after `rule`. `raw` is the uncorrected Isha, `night` the night it
-/// starts, `angle_deg` the Isha angle (if Isha is an angle) and `limit` the
-/// time `Automatic` judges Isha against, less Isha's minute adjustment (so
-/// the Isha that is shown is judged).
+/// Isha after `rule` at `latitude`: no later than the end of the rule's first
+/// portion of the night it starts. `raw` is the uncorrected Isha and
+/// `angle_deg` the Isha angle (if Isha is an angle).
 ///
-/// `limit` is the middle of the raw night, from sunset to the next Fajr
-/// before any correction. It does not depend on whether that Fajr is itself
-/// replaced, so over a season Isha switches to the portion once and back
-/// once. When the raw next Fajr is missing, an Isha angle has already passed
-/// that middle and takes the portion; an Isha interval is judged against the
-/// published Midnight instead.
+/// `limit` is the middle of the night from sunset to the next Fajr as
+/// shown, less Isha's minute adjustment. When `Automatic` stands for the
+/// middle of the night, Isha is also kept before it, so the Isha shown never
+/// passes Midnight. Without that Fajr the middle of the night is used.
 pub(crate) fn isha(
     rule: HighLatitudeRule,
+    latitude: f64,
     raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: Option<f64>,
     limit: Event,
 ) -> Timed {
     let Ok(night) = night else { return raw };
-    if rule == HighLatitudeRule::Automatic {
-        // Missing, or not before the middle of the raw night.
-        return match (raw.0, limit) {
-            (Ok(t), Ok(m)) if t < m => raw,
-            (Ok(_), Err(_)) if angle_deg.is_none() => raw,
-            _ => seventh(night.first(1.0 / 7.0)),
-        };
-    }
+    let automatic = rule == HighLatitudeRule::Automatic;
+    let rule = resolve(rule, latitude);
     let Some(p) = portion(rule, angle_deg) else {
         return raw;
     };
-    let bound = night.first(p);
+    let mut bound = night.first(p);
+    if automatic && rule == HighLatitudeRule::MiddleOfNight {
+        if let Ok(limit) = limit {
+            bound = bound.min(limit);
+        }
+    }
     match raw.0 {
         Ok(t) if t <= bound => raw,
         _ => (Ok(bound), TimeStatus::Adjusted(rule)),
