@@ -90,6 +90,25 @@ and Maghrib interval at most 120 min; otherwise `compute` returns an error.
 `MidnightMode::SunsetToFajr` (called "standard" by some libraries) is the
 midpoint from sunset to the next Fajr.
 
+## Prayer times from an IP address
+
+The [GeoIP example](https://github.com/codixor/rs-salah/tree/main/examples/geoip) uses
+a local paged IPv4 city pack from `rs-geoip` 0.3. It passes the approximate
+coordinates and the IANA time zone to `PrayerTimes::compute`. It calculates
+the local date in that zone, including changes in daylight saving time.
+
+From a checkout, replace the pack path and IP with values covered by your database:
+
+```sh
+cargo run --locked --manifest-path examples/geoip/Cargo.toml -- cities.paged.bin 192.0.2.1 mwl
+```
+
+Pass `--zone Asia/Dubai` to override the pack. For a legacy pack or a city
+without a recognized zone, provide `--zone`. Add `--local` only when the device
+is in the correct time zone for this location. Country-only or unmatched IPv6
+results need coordinates from another source. Choose the prayer method separately.
+For example, `AE` alone cannot choose between `dubai` and `emirates`.
+
 ## Methods
 
 Every method lists its authority, source document or URL, the date it was
