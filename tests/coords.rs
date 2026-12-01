@@ -90,3 +90,19 @@ fn poles_are_accepted() {
     assert_eq!(Coordinates::new(90.0, 0.0).unwrap().latitude(), 90.0);
     assert_eq!(Coordinates::new(-90.0, 0.0).unwrap().latitude(), -90.0);
 }
+
+#[test]
+fn huge_finite_longitudes_wrap_before_shifting_the_range() {
+    let huge = 2.0_f64.powi(60);
+    for (longitude, expected) in [
+        (huge, 136.0),
+        (-huge, -136.0),
+        (f64::MAX, 128.0),
+        (-f64::MAX, -128.0),
+    ] {
+        assert_eq!(
+            Coordinates::new(0.0, longitude).unwrap().longitude(),
+            expected
+        );
+    }
+}

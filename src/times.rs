@@ -62,6 +62,8 @@ pub enum Reason {
     SunNeverRises,
     /// The Sun stays above the horizon all day.
     SunNeverSets,
+    /// The adjusted night end precedes sunset.
+    NightEndBeforeSunset,
 }
 
 /// Prayer times for one civil date.
@@ -84,7 +86,8 @@ impl PrayerTimes {
     ///
     /// The solar day used is the one whose transit is closest to local noon
     /// of `date`. Isha, Midnight and the last third may fall on the next
-    /// civil day.
+    /// civil day. A date skipped entirely by the time zone returns
+    /// [`Error::SkippedDate`].
     pub fn compute(
         date: Date,
         coords: &Coordinates,
@@ -95,8 +98,25 @@ impl PrayerTimes {
             return Err(Error::UnsupportedDate);
         }
         validate(&params.method)?;
-        let day = SolarDays::locate(date, coords, tz)?;
-        let events = day.events(params, coords.elevation_m());
+        let horizon = standard_horizon_deg(
+            coords.elevation_m(),
+            params.elevation.unwrap_or(params.method.elevation),
+        );
+        let noon = local_noon(date, tz)?;
+        let day = SolarDays::at(date, coords.latitude(), coords.longitude())?.at_noon(noon)?;
+        let mut following = date;
+        let next_noon = loop {
+            following = following.tomorrow().map_err(|_| Error::UnsupportedDate)?;
+            match local_noon(following, tz) {
+                Err(Error::SkippedDate(_)) => continue,
+                result => break result?,
+            }
+        };
+        let next = day
+            .following()?
+            .at_noon(next_noon)?
+            .resolve(params.polar, horizon);
+        let events = day.resolve(params.polar, horizon).events(&next, params);
         let adjust = total_adjustments(&params.method.adjustments, &params.extra);
         let mut times: [Option<ZonedDateTime>; PRAYERS] = Default::default();
         let mut status = [TimeStatus::Computed; PRAYERS];
@@ -149,6 +169,13 @@ fn validate(m: &MethodParams) -> Result<(), Error> {
             ));
         }
     }
+    if m.high_latitude == HighLatitudeRule::TwilightAngle
+        && (m.fajr_angle > 60.0 || matches!(m.isha, IshaRule::Angle(a) if a > 60.0))
+    {
+        return Err(Error::InvalidParams(
+            "TwilightAngle requires Fajr and Isha angles of at most 60 degrees",
+        ));
+    }
     if let MaghribRule::Angle(a) = m.maghrib {
         if !below_horizon(a) {
             return Err(Error::InvalidParams(
@@ -199,11 +226,13 @@ struct Horizon {
     next_sunrise: Event,
 }
 
-/// The day whose Fajr is wanted.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Which {
-    Today,
-    Tomorrow,
+/// Events are calculated at the selected polar reference and translated back
+/// onto the requested day's transit. Each day selects its own reference.
+struct ResolvedDay {
+    solar: SolarDays,
+    horizon: Horizon,
+    shift: f64,
+    polar: Option<PolarRule>,
 }
 
 /// A time and how it was obtained.
@@ -232,22 +261,35 @@ impl Horizon {
 }
 
 impl SolarDays {
-    /// Picks the solar day whose transit is closest to local noon of `date`.
-    fn locate(date: Date, coords: &Coordinates, tz: &TimeZone) -> Result<SolarDays, Error> {
-        let (lat, lon) = (coords.latitude(), coords.longitude());
-        let noon = tz
-            .to_timestamp(date.at(12, 0, 0, 0))
-            .map_err(|e| Error::TimeZone(e.to_string()))?;
-        let mut base = date;
-        let today = SolarDay::new(base, lat, lon);
-        let lead_hours =
-            (noon.as_second() - utc_start(base)?) as f64 / 3600.0 - today.transit_utc_hours();
-        if lead_hours > 12.0 {
-            base = base.tomorrow().map_err(|_| Error::UnsupportedDate)?;
-        } else if lead_hours < -12.0 {
-            base = base.yesterday().map_err(|_| Error::UnsupportedDate)?;
+    /// Align this UTC-date estimate with the transit nearest the local noon.
+    fn at_noon(self, noon: Timestamp) -> Result<Self, Error> {
+        let lead = noon.as_second() as f64 - self.transit();
+        if lead > 43_200.0 {
+            self.following()
+        } else if lead < -43_200.0 {
+            Self::at(
+                self.date.yesterday().map_err(|_| Error::UnsupportedDate)?,
+                self.latitude,
+                self.longitude,
+            )
+        } else {
+            Ok(self)
         }
-        SolarDays::at(base, lat, lon)
+    }
+
+    /// Advance one solar day, reusing the two positions already calculated.
+    fn following(&self) -> Result<Self, Error> {
+        let date = self.date.tomorrow().map_err(|_| Error::UnsupportedDate)?;
+        let after = date.tomorrow().map_err(|_| Error::UnsupportedDate)?;
+        Ok(Self {
+            date,
+            epoch: utc_start(date)? as f64,
+            yesterday: self.today,
+            today: self.tomorrow,
+            tomorrow: SolarDay::new(after, self.latitude, self.longitude),
+            latitude: self.latitude,
+            longitude: self.longitude,
+        })
     }
 
     /// The solar days around `base` at `latitude`, `longitude`.
@@ -265,37 +307,29 @@ impl SolarDays {
         })
     }
 
-    /// Every event, indexed like [`Prayer`], before adjustment and
-    /// rounding, with a polar rule applied when the Sun does not rise or
-    /// set on the date.
-    fn events(&self, params: &Params, elevation_m: f64) -> [Timed; PRAYERS] {
-        let mut out = self.local_events(params, elevation_m);
-        let horizon = self.horizon_altitude(params, elevation_m);
-        let polar =
-            out[Prayer::Sunrise as usize].0.is_err() || out[Prayer::Sunset as usize].0.is_err();
-        if !polar {
-            return out;
-        }
-        let substitute = match params.polar {
-            PolarRule::Unavailable => None,
-            PolarRule::NearestLatitude => self.nearest_latitude(horizon),
-            PolarRule::ClosestDay => self.closest_day(horizon),
-        };
-        if let Some(other) = substitute {
-            // Kept at the same distance from solar noon as on the other
-            // day or latitude, so the order around Dhuhr holds.
-            let shift = self.transit() - other.transit();
-            for (i, (event, _)) in other
-                .local_events(params, elevation_m)
-                .into_iter()
-                .enumerate()
-            {
-                if i != Prayer::Dhuhr as usize {
-                    out[i] = (event.map(|t| t + shift), TimeStatus::Polar(params.polar));
-                }
+    fn resolve(self, rule: PolarRule, altitude: f64) -> ResolvedDay {
+        let horizon = self.horizon_events(altitude);
+        if horizon.sunrise.is_err() || horizon.sunset.is_err() {
+            let reference = match rule {
+                PolarRule::Unavailable => None,
+                PolarRule::NearestLatitude => self.nearest_latitude(altitude),
+                PolarRule::ClosestDay => self.closest_day(altitude),
+            };
+            if let Some(solar) = reference {
+                return ResolvedDay {
+                    shift: self.transit() - solar.transit(),
+                    horizon: solar.horizon_events(altitude),
+                    solar,
+                    polar: Some(rule),
+                };
             }
         }
-        out
+        ResolvedDay {
+            solar: self,
+            horizon,
+            shift: 0.0,
+            polar: None,
+        }
     }
 
     /// The same date at the first latitude, in 0.5° steps toward the
@@ -329,13 +363,6 @@ impl SolarDays {
         h.sunrise.is_ok() && h.sunset.is_ok()
     }
 
-    fn horizon_altitude(&self, params: &Params, elevation_m: f64) -> f64 {
-        standard_horizon_deg(
-            elevation_m,
-            params.elevation.unwrap_or(params.method.elevation),
-        )
-    }
-
     /// UT seconds at which the Sun reaches `altitude` on `day` (0h UT at
     /// `epoch`), before or after transit.
     fn at_altitude(day: &SolarDay, epoch: f64, altitude: f64, after_transit: bool) -> Event {
@@ -361,114 +388,21 @@ impl SolarDays {
         }
     }
 
-    /// Every event at this place and date, indexed like [`Prayer`].
-    fn local_events(&self, params: &Params, elevation_m: f64) -> [Timed; PRAYERS] {
+    /// Fajr before the method's high-latitude rule.
+    fn fajr_raw(&self, params: &Params, h: &Horizon) -> Timed {
         let m = &params.method;
-        let computed = |e: Event| (e, TimeStatus::Computed);
-        let h = self.horizon_events(self.horizon_altitude(params, elevation_m));
-        let dhuhr = Ok(self.transit());
-        let asr = match self.today.asr_utc_hours(params.madhab.shadow_factor()) {
-            Some(hours) => Ok(self.epoch + hours * 3600.0),
-            None if h.sunrise == Err(Reason::SunNeverRises) => Err(Reason::SunNeverRises),
-            None => Err(Reason::SunNeverReachesAngle),
-        };
-        let maghrib = match m.maghrib {
-            MaghribRule::Angle(a) => Self::at_altitude(&self.today, self.epoch, -a, true),
-            MaghribRule::Interval(minutes) => h.sunset.map(|t| t + f64::from(minutes) * 60.0),
-            MaghribRule::Sunset => h.sunset,
-        };
-        let adjust = total_adjustments(&m.adjustments, &params.extra);
-        let minutes = |p: Prayer| f64::from(adjust[p as usize]) * 60.0;
-        let fajr = self.fajr(params, &h, Which::Today);
-        let next_fajr_raw = self.fajr_raw(params, &h, Which::Tomorrow);
-        let next_fajr = self.corrected_fajr(params, &h, Which::Tomorrow, next_fajr_raw);
-        // The night for Midnight and the last third runs from sunset to the
-        // next Fajr (after any high-latitude correction) or the next sunrise,
-        // as shown: with its minute adjustment.
-        let night_end = match m.midnight {
-            MidnightMode::Standard => next_fajr.0.map(|f| f + minutes(Prayer::Fajr)),
-            MidnightMode::SunsetToSunrise => h
-                .coming_night()
-                .map(|n| n.sunrise + minutes(Prayer::Sunrise)),
-        };
-        let night = h.sunset.and_then(|s| night_end.map(|f| (s, f - s)));
-        let midnight = night.map(|(s, len)| s + len / 2.0);
-        let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
-        // `Automatic` judges Isha against the middle of the raw night, from
-        // sunset to the next Fajr before any high-latitude correction (with
-        // its minute adjustment, as Midnight), so the judgement does not move
-        // when that Fajr itself switches to a portion. Without a raw next
-        // Fajr, an Isha interval falls back to the published Midnight; an
-        // Isha angle is then past the raw middle (see
-        // `high_latitude::isha`). Isha is shown with its minute adjustment,
-        // so the shown time is judged.
-        let raw_middle = h.sunset.and_then(|s| {
-            next_fajr_raw
-                .0
-                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
-        });
-        let judge = match (raw_middle, m.isha) {
-            (Ok(t), _) => Ok(t),
-            (Err(_), IshaRule::Interval { .. }) => midnight,
-            (Err(e), IshaRule::Angle(_)) => Err(e),
-        };
-        let isha_minutes = adjust[Prayer::Isha as usize];
-        let isha_limit = judge.map(|t| t - f64::from(isha_minutes) * 60.0);
-        let isha = self.isha(params, &h, maghrib, isha_limit);
-        let isha = not_before_maghrib(
-            isha,
-            maghrib,
-            adjust[Prayer::Maghrib as usize] - isha_minutes,
-        );
-        [
-            fajr,
-            computed(h.sunrise),
-            computed(dhuhr),
-            computed(asr),
-            computed(h.sunset),
-            computed(maghrib),
-            isha,
-            computed(midnight),
-            computed(last_third),
-        ]
-    }
-
-    /// Fajr of today or tomorrow, after the method's high-latitude rule.
-    fn fajr(&self, params: &Params, h: &Horizon, which: Which) -> Timed {
-        let raw = self.fajr_raw(params, h, which);
-        self.corrected_fajr(params, h, which, raw)
-    }
-
-    /// `raw` Fajr after the method's high-latitude rule.
-    fn corrected_fajr(&self, params: &Params, h: &Horizon, which: Which, raw: Timed) -> Timed {
-        let night = match which {
-            Which::Today => h.past_night(),
-            Which::Tomorrow => h.coming_night(),
-        };
-        high_latitude::fajr(
-            params.method.high_latitude,
-            raw,
-            night,
-            params.method.fajr_angle,
-        )
-    }
-
-    /// Fajr of today or tomorrow before any high-latitude rule.
-    fn fajr_raw(&self, params: &Params, h: &Horizon, which: Which) -> Timed {
-        let m = &params.method;
-        let (day, offset, sunrise, night) = match which {
-            Which::Today => (&self.today, 0.0, h.sunrise, h.past_night()),
-            Which::Tomorrow => (&self.tomorrow, 86_400.0, h.next_sunrise, h.coming_night()),
-        };
-        let angle = Self::at_altitude(day, self.epoch + offset, -m.fajr_angle, false);
-        match sunrise {
+        let angle = Self::at_altitude(&self.today, self.epoch, -m.fajr_angle, false);
+        match h.sunrise {
             Ok(sunrise) if m.seasonal => {
-                let date = match which {
-                    Which::Today => self.date,
-                    Which::Tomorrow => self.next_date(),
-                };
-                let function = sunrise - moonsighting::fajr_minutes(self.latitude, date) * 60.0;
-                moonsighting::combine(Twilight::Fajr, self.latitude, function, angle, night)
+                let function =
+                    sunrise - moonsighting::fajr_minutes(self.latitude, self.date) * 60.0;
+                moonsighting::combine(
+                    Twilight::Fajr,
+                    self.latitude,
+                    function,
+                    angle,
+                    h.past_night(),
+                )
             }
             _ => (angle, TimeStatus::Computed),
         }
@@ -506,10 +440,102 @@ impl SolarDays {
         };
         high_latitude::isha(m.high_latitude, raw, night, angle, limit)
     }
+}
 
-    /// The day after `self.date` (the same date if out of range).
-    fn next_date(&self) -> Date {
-        self.date.tomorrow().unwrap_or(self.date)
+impl ResolvedDay {
+    fn project(&self, (event, status): Timed) -> Timed {
+        (
+            event.map(|t| t + self.shift),
+            self.polar.map_or(status, TimeStatus::Polar),
+        )
+    }
+
+    fn computed(&self, event: Event) -> Timed {
+        self.project((event, TimeStatus::Computed))
+    }
+
+    fn fajr(&self, params: &Params, raw: Timed) -> Timed {
+        self.project(high_latitude::fajr(
+            params.method.high_latitude,
+            raw,
+            self.horizon.past_night(),
+            params.method.fajr_angle,
+        ))
+    }
+
+    fn events(&self, next: &Self, params: &Params) -> [Timed; PRAYERS] {
+        let m = &params.method;
+        let solar = &self.solar;
+        let h = &self.horizon;
+        let adjust = total_adjustments(&m.adjustments, &params.extra);
+        let minutes = |p: Prayer| f64::from(adjust[p as usize]) * 60.0;
+        let fajr = self.fajr(params, solar.fajr_raw(params, h));
+        let sunrise = self.computed(h.sunrise);
+        let sunset = self.computed(h.sunset);
+        let asr = match solar.today.asr_utc_hours(params.madhab.shadow_factor()) {
+            Some(hours) => Ok(solar.epoch + hours * 3600.0),
+            None if h.sunrise == Err(Reason::SunNeverRises) => Err(Reason::SunNeverRises),
+            None => Err(Reason::SunNeverReachesAngle),
+        };
+        let maghrib = match m.maghrib {
+            MaghribRule::Angle(a) => SolarDays::at_altitude(&solar.today, solar.epoch, -a, true),
+            MaghribRule::Interval(minutes) => h.sunset.map(|t| t + f64::from(minutes) * 60.0),
+            MaghribRule::Sunset => h.sunset,
+        };
+
+        let next_raw = next.solar.fajr_raw(params, &next.horizon);
+        let (end_prayer, end) = match m.midnight {
+            MidnightMode::Standard => (Prayer::Fajr, next.fajr(params, next_raw)),
+            MidnightMode::SunsetToSunrise => (Prayer::Sunrise, next.computed(next.horizon.sunrise)),
+        };
+        // Both endpoints use their own day's polar substitution and offsets.
+        // All events, including the divisions, are rounded only after calculation.
+        let night = sunset.0.and_then(|start| {
+            let end = end.0? + minutes(end_prayer);
+            if end < start {
+                return Err(Reason::NightEndBeforeSunset);
+            }
+            Ok((start, end - start))
+        });
+        let night_status = self
+            .polar
+            .or(next.polar)
+            .map_or(TimeStatus::Computed, TimeStatus::Polar);
+        let midnight = night.map(|(s, len)| s + len / 2.0);
+        let last_third = night.map(|(s, len)| s + len * 2.0 / 3.0);
+
+        // Automatic uses the raw next Fajr so the Isha threshold does not
+        // move when Fajr switches to a night portion.
+        let raw_middle = sunset.0.and_then(|s| {
+            next.project(next_raw)
+                .0
+                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
+        });
+        let judge = match (raw_middle, m.isha) {
+            (Ok(t), _) => Ok(t),
+            (Err(_), IshaRule::Interval { .. }) => midnight,
+            (Err(e), IshaRule::Angle(_)) => Err(e),
+        };
+        let isha_minutes = adjust[Prayer::Isha as usize];
+        // The Isha solver takes a threshold in the reference day's frame.
+        let limit = judge.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);
+        let isha = not_before_maghrib(
+            solar.isha(params, h, maghrib, limit),
+            maghrib,
+            adjust[Prayer::Maghrib as usize] - isha_minutes,
+        );
+
+        [
+            fajr,
+            sunrise,
+            (Ok(solar.transit() + self.shift), TimeStatus::Computed),
+            self.computed(asr),
+            sunset,
+            self.computed(maghrib),
+            self.project(isha),
+            (midnight, night_status),
+            (last_third, night_status),
+        ]
     }
 }
 
@@ -523,6 +549,25 @@ fn not_before_maghrib(isha: Timed, maghrib: Event, gap_minutes: i32) -> Timed {
             (Ok(t.max(floor)), status)
         }
         _ => isha,
+    }
+}
+
+/// A local-noon anchor on this civil date. Some time zones jump across
+/// noon or skip an entire date when their UTC offset changes.
+fn local_noon(date: Date, tz: &TimeZone) -> Result<Timestamp, Error> {
+    let resolve = |hour| {
+        tz.to_timestamp(date.at(hour, 0, 0, 0))
+            .map_err(|e| Error::TimeZone(e.to_string()))
+    };
+    let noon = resolve(12)?;
+    if tz.to_datetime(noon).date() == date {
+        return Ok(noon);
+    }
+    let start = resolve(0)?;
+    if tz.to_datetime(start).date() == date {
+        Ok(start)
+    } else {
+        Err(Error::SkippedDate(date))
     }
 }
 

@@ -458,3 +458,61 @@ proptest::proptest! {
         }
     }
 }
+
+#[test]
+fn polar_night_divisions_use_the_next_schedule() {
+    use rs_salah::MidnightMode;
+    let zone = tz("Europe/Oslo");
+    for d in [date(2026, 6, 21), date(2026, 7, 20), date(2026, 7, 24)] {
+        for rule in [PolarRule::ClosestDay, PolarRule::NearestLatitude] {
+            for mode in [MidnightMode::Standard, MidnightMode::SunsetToSunrise] {
+                let mut params = exact(Method::Mwl);
+                params.polar = rule;
+                params.method.midnight = mode;
+                params.extra.fajr = 3;
+                params.extra.sunrise = 4;
+                let t = times(d, 69.6492, 18.9553, &zone, &params);
+                let next = times(d.tomorrow().unwrap(), 69.6492, 18.9553, &zone, &params);
+                let end = if mode == MidnightMode::Standard {
+                    Prayer::Fajr
+                } else {
+                    Prayer::Sunrise
+                };
+                let start = secs(t.get(Prayer::Sunset).unwrap());
+                let night = secs(next.get(end).unwrap()) - start;
+                assert!(night > 0);
+                for (event, fraction) in [
+                    (Prayer::Midnight, night / 2),
+                    (Prayer::LastThird, night * 2 / 3),
+                ] {
+                    let actual = secs(t.get(event).unwrap());
+                    assert!(
+                        (actual - start - fraction).abs() <= 1,
+                        "{d} {rule:?} {mode:?} {event:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn twilight_angle_rejects_portions_larger_than_the_night() {
+    use rs_salah::{Error, IshaRule};
+    let london = Coordinates::new(51.5074, -0.1278).unwrap();
+    let zone = tz("Europe/London");
+    let compute = |p: &Params| PrayerTimes::compute(date(2026, 6, 21), &london, &zone, p);
+    let mut params = exact(Method::Mwl);
+    params.method.high_latitude = HighLatitudeRule::TwilightAngle;
+    for (fajr, isha) in [(75.0, 18.0), (18.0, 75.0)] {
+        params.method.fajr_angle = fajr;
+        params.method.isha = IshaRule::Angle(isha);
+        assert!(matches!(compute(&params), Err(Error::InvalidParams(_))));
+    }
+    params.method.fajr_angle = 60.0;
+    params.method.isha = IshaRule::Angle(60.0);
+    assert!(compute(&params).is_ok());
+    params.method.high_latitude = HighLatitudeRule::None;
+    params.method.fajr_angle = 75.0;
+    assert!(compute(&params).is_ok());
+}

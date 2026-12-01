@@ -46,7 +46,8 @@ impl PrayerTimes {
 
 /// Prayer times for every date in `start..=end`.
 ///
-/// Dates outside the supported range yield `Err` without ending the iteration.
+/// Dates outside the supported range and dates skipped by the time zone each
+/// yield an error. Iteration continues with the following civil date.
 /// An empty iterator results when `start > end`.
 pub fn days<'a>(
     start: Date,
