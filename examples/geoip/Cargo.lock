@@ -444,9 +444,9 @@ dependencies = [
 
 [[package]]
 name = "rs-geoip"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bcb7e7083bf6b10f0d8df9111c793f71b83a67c87c31b57b80b7e76a458c8d5"
+checksum = "b9cdce7cd523e0206fb3da888468975ed48d3d605cb8f422558c0a0d1eb0e646"
 dependencies = [
  "bytemuck",
  "flate2",

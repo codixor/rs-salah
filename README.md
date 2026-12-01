@@ -93,21 +93,27 @@ midpoint from sunset to the next Fajr.
 ## Prayer times from an IP address
 
 The [GeoIP example](https://github.com/codixor/rs-salah/tree/main/examples/geoip) uses
-the [IPv4/IPv6 city packs from `rs-geoip` 0.4.0](https://github.com/codixor/rs-geoip/releases/tag/v0.4.0). It passes the approximate
-coordinates and the IANA time zone to `PrayerTimes::compute`. It calculates
-the local date in that zone, including changes in daylight saving time.
+the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0. It passes the
+approximate coordinates and IANA time zone from the pack to `PrayerTimes::compute`
+and calculates the date in that zone.
 
-Download `ip-city-packed-paged.bin` from the linked release. From a checkout,
-these IPv4 and IPv6 ranges in the December 2026 pack both resolve to Dubai:
+Download `ip-city-packed-paged.bin.zst` and verify it against `SHA256SUMS`.
+From the repository root, install the downloaded pack and run the example for
+the release's Dubai IPv4 and IPv6 samples. Both use the Muslim World League
+calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.5.0)
 
 ```sh
-cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2.48.20.0 mwl
-cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2001:8f8:1b69:: mwl
+cargo install rs-geoip --version '=0.5.0' --locked --features city-install,build --bin lookup_ip_city_pack_paged
+lookup_ip_city_pack_paged --install-zst ip-city-packed-paged.bin.zst
+cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 1.178.20.0 mwl
+cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2001:67c:2040:: mwl
 ```
 
-For the flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
+The installer removes the archive after a successful install. Both example runs
+read the installed `.bin` and print the same six times in `Asia/Dubai`.
+For a flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
 The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
-See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.4.0/DATA-NOTICE.txt) for attribution.
+See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.5.0/DATA-NOTICE.txt) for attribution.
 
 Pass `--zone Asia/Dubai` to override the pack. For a legacy pack or a city
 without a recognized zone, provide `--zone`. Add `--local` only when the device
