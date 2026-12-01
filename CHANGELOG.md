@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Bundle the `geoip_prayers` example with the crate. It reads the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0 and uses the matched coordinates and IANA time zone to calculate local prayer times.
+
 ## 0.2.0
 
 - `HighLatitudeRule::Automatic` no longer switches abruptly at 48° latitude.

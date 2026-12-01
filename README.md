@@ -92,21 +92,22 @@ midpoint from sunset to the next Fajr.
 
 ## Prayer times from an IP address
 
-The [GeoIP example](https://github.com/codixor/rs-salah/tree/main/examples/geoip) uses
+The [GeoIP example](https://github.com/codixor/rs-salah/tree/v0.2.1/examples/geoip_prayers) uses
 the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0. It passes the
 approximate coordinates and IANA time zone from the pack to `PrayerTimes::compute`
 and calculates the date in that zone.
 
 Download `ip-city-packed-paged.bin.zst` and verify it against `SHA256SUMS`.
-From the repository root, install the downloaded pack and run the example for
+From the unpacked crate or repository root, use Rust 1.100 or newer to install
+the downloaded pack and run the example for
 the release's Dubai IPv4 and IPv6 samples. Both use the Muslim World League
 calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.5.0)
 
 ```sh
 cargo install rs-geoip --version '=0.5.0' --locked --features city-install,build --bin lookup_ip_city_pack_paged
 lookup_ip_city_pack_paged --install-zst ip-city-packed-paged.bin.zst
-cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 1.178.20.0 mwl
-cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2001:67c:2040:: mwl
+cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl
+cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 2001:67c:2040:: mwl
 ```
 
 The installer removes the archive after a successful install. Both example runs

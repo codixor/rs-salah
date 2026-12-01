@@ -129,9 +129,7 @@ fn override_then_pack_then_opt_in_device() -> Result<()> {
     );
     assert!(
         select_zone(None, None, true, || Err("unavailable".into()))
-            .unwrap_err()
-            .to_string()
-            .contains("--zone")
+            .is_err_and(|err| err.to_string().contains("--zone"))
     );
     for invalid in [
         None,
@@ -155,9 +153,7 @@ fn legacy_pack_needs_zone_and_ipv6_needs_coordinates() -> Result<()> {
     let fix = resolver.lookup_ip_with_zone([192, 0, 2, 1].into())?;
     assert!(
         schedule(fix.clone(), None, false, Method::Mwl, now)
-            .unwrap_err()
-            .to_string()
-            .contains("--zone")
+            .is_err_and(|err| err.to_string().contains("--zone"))
     );
     assert_eq!(
         schedule(fix, Some("Asia/Dubai"), false, Method::Mwl, now)?
@@ -168,9 +164,7 @@ fn legacy_pack_needs_zone_and_ipv6_needs_coordinates() -> Result<()> {
     let missing = resolver.lookup_ip_with_zone("2001:db8::1".parse()?)?;
     assert!(
         schedule(missing, Some("Asia/Dubai"), false, Method::Mwl, now)
-            .unwrap_err()
-            .to_string()
-            .contains("coordinates")
+            .is_err_and(|err| err.to_string().contains("coordinates"))
     );
     Ok(())
 }

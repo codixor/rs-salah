@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 
+[[bin]]
+name = "rs-salah-geoip-example"
+path = "../geoip_prayers/main.rs"
+
 [dependencies]
 jiff = "1"
 rs-geoip = { version = "0.5.0", default-features = false, features = ["city"] }
