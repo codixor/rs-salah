@@ -1,0 +1,11 @@
+[package]
+name = "rs-salah-geoip-example"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+jiff = "1"
+rs-geoip = { version = "0.3", default-features = false, features = ["city"] }
+rs-salah = { path = "../..", version = "0.2" }

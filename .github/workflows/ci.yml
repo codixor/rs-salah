@@ -26,6 +26,7 @@ jobs:
           toolchain: "1.100.0"
           components: rustfmt
       - run: cargo fmt --check
+      - run: cargo fmt --manifest-path examples/geoip/Cargo.toml --check
 
   clippy:
     runs-on: ubuntu-latest
@@ -38,6 +39,7 @@ jobs:
           toolchain: "1.100.0"
           components: clippy
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --manifest-path examples/geoip/Cargo.toml --all-targets -- -D warnings
 
   test:
     strategy:
@@ -52,6 +54,7 @@ jobs:
         with:
           toolchain: "1.100.0"
       - run: cargo test --locked
+      - run: cargo test --locked --manifest-path examples/geoip/Cargo.toml
 
   msrv:
     runs-on: ubuntu-latest
