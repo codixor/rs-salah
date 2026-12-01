@@ -4,8 +4,8 @@ use jiff::civil::{Date, date};
 use jiff::tz::{Offset, TimeZone};
 use proptest::prelude::*;
 use rs_salah::{
-    Adjustments, Coordinates, Error, HighLatitudeRule, Madhab, Method, MidnightMode, Params,
-    Prayer, PrayerTimes, Reason, Rounding, TimeStatus,
+    Coordinates, Error, HighLatitudeRule, Madhab, Method, MidnightMode, Params, Prayer,
+    PrayerTimes, Reason, Rounding, TimeStatus,
 };
 
 fn tz(name: &str) -> TimeZone {
@@ -53,15 +53,11 @@ proptest! {
         let mut params = Params::new(Method::ALL[method]).allow_unverified();
         params.rounding = Rounding::None;
         if hanafi { params.madhab = Madhab::Hanafi; }
-        // Above 55°, next to polar day or night, a method's minute
-        // adjustments alone can swap neighbours (Dhuhr +5 past an Asr 3 min
-        // after transit, sunrise −7 before a Fajr 3 min before sunrise), so
-        // they are left out there; `maghrib_not_after_isha` keeps them. Isha
-        // can also pass Midnight there when the rule cannot bound it (an Isha
-        // interval, or Isha held at a Maghrib angle), so that pair is only
-        // checked up to 55°.
+        // Above 55°, Isha can pass Midnight when the rule cannot bound it
+        // (an Isha interval, or Isha held at a Maghrib angle), so that pair
+        // is only checked up to 55°. Minute adjustments never reorder
+        // prayers (they stop at the neighbouring time).
         let high = lat.abs() > 55.0;
-        if high { params.method.adjustments = Adjustments::ZERO; }
         let t = times(d, lat, lon, &zone, &params);
         let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
         if let Some(v) = all {
@@ -71,9 +67,10 @@ proptest! {
                 }
                 // With no high-latitude rule (czech, luxembourg, munchen,
                 // whose timetables apply none) Isha may pass Midnight far
-                // from the authority's own latitude; with MiddleOfNight
-                // (eindhoven) Isha's minute adjustment can carry it past
-                // Midnight, as `HighLatitudeRule::MiddleOfNight` documents.
+                // from the authority's own latitude; MiddleOfNight
+                // (eindhoven) bounds Isha by the middle of sunset to sunrise,
+                // after Midnight, as `HighLatitudeRule::MiddleOfNight`
+                // documents.
                 if ORDER[i] == Prayer::Isha
                     && matches!(
                         params.method.high_latitude,
@@ -356,7 +353,7 @@ fn midnight_uses_shown_fajr() {
 }
 
 /// `MidnightMode::SunsetToSunrise` divides the night from sunset to the next
-/// sunrise; `Standard` from sunset to the next Fajr.
+/// sunrise; `SunsetToFajr` from sunset to the next Fajr.
 #[test]
 fn midnight_modes() {
     let zone = tz("Asia/Tehran");
@@ -364,8 +361,8 @@ fn midnight_modes() {
     let (lat, lon) = (35.6892, 51.389);
     let mut params = Params::new(Method::Tehran);
     params.rounding = Rounding::None;
-    assert_eq!(params.method.midnight, MidnightMode::Standard);
-    assert_eq!(Method::Jafari.params().midnight, MidnightMode::Standard);
+    assert_eq!(params.method.midnight, MidnightMode::SunsetToFajr);
+    assert_eq!(Method::Jafari.params().midnight, MidnightMode::SunsetToFajr);
     params.method.midnight = MidnightMode::SunsetToSunrise;
     let t = times(d, lat, lon, &zone, &params);
     let next = times(d.tomorrow().unwrap(), lat, lon, &zone, &params);
@@ -375,7 +372,7 @@ fn midnight_modes() {
     let last = secs(t.get(Prayer::LastThird).unwrap());
     assert!((midnight - (sunset + night / 2)).abs() <= 1, "{midnight}");
     assert!((last - (sunset + night * 2 / 3)).abs() <= 1, "{last}");
-    params.method.midnight = MidnightMode::Standard;
+    params.method.midnight = MidnightMode::SunsetToFajr;
     let standard = times(d, lat, lon, &zone, &params);
     assert!(standard.get(Prayer::Midnight).unwrap() < t.get(Prayer::Midnight).unwrap());
 }
@@ -427,16 +424,87 @@ fn fixed_isha_interval_precedes_independent_display_adjustments() {
     }
 }
 
+/// A day's worth of adjustment (which could move the night's end before
+/// sunset) is rejected up front.
 #[test]
-fn a_night_end_adjusted_before_sunset_is_unavailable() {
+fn a_day_long_adjustment_is_rejected() {
     let mut params = Params::new(Method::Mwl);
     params.extra.fajr = -24 * 60;
-    let times = times(date(2026, 2, 1), 36.8, 10.18, &tz("Africa/Tunis"), &params);
-    for prayer in [Prayer::Midnight, Prayer::LastThird] {
-        assert!(times.get(prayer).is_none());
-        assert_eq!(
-            times.status(prayer),
-            TimeStatus::Unavailable(Reason::NightEndBeforeSunset)
-        );
+    let coords = Coordinates::new(36.8, 10.18).unwrap();
+    assert!(matches!(
+        PrayerTimes::compute(date(2026, 2, 1), &coords, &tz("Africa/Tunis"), &params),
+        Err(Error::InvalidParams(_))
+    ));
+}
+
+/// Minute adjustments stop at the neighbouring prayer instead of crossing it:
+/// sunrise −60 min next to a Fajr shortly before sunrise, and Dhuhr
+/// +120 min against an Asr shortly after transit, near the polar day.
+#[test]
+fn adjustments_never_reorder_prayers() {
+    let zone = tz("Europe/Oslo");
+    // Fajr is 16 and 7 min before sunrise on the summer dates, Asr 3 and
+    // 8 min after Dhuhr on the winter ones.
+    for d in [
+        date(2026, 5, 20),
+        date(2026, 7, 20),
+        date(2026, 1, 12),
+        date(2026, 1, 15),
+    ] {
+        let mut params = Params::new(Method::Turkey);
+        params.rounding = Rounding::None;
+        params.extra.sunrise = -60;
+        params.extra.dhuhr = 120;
+        let t = times(d, 68.0, 15.0, &zone, &params);
+        let s = |p| t.get(p).map(secs);
+        if let (Some(f), Some(r)) = (s(Prayer::Fajr), s(Prayer::Sunrise)) {
+            assert!(f < r, "{d}: Fajr {f} sunrise {r}");
+        }
+        if let (Some(dh), Some(a)) = (s(Prayer::Dhuhr), s(Prayer::Asr)) {
+            assert!(dh < a, "{d}: Dhuhr {dh} Asr {a}");
+        }
     }
+    // Ordinary latitudes: adjustments apply in full.
+    let mut params = Params::new(Method::Mwl);
+    params.rounding = Rounding::None;
+    params.extra.dhuhr = 5;
+    let moved = times(date(2026, 3, 1), 36.8, 10.2, &tz("Africa/Tunis"), &params);
+    let mut plain = Params::new(Method::Mwl);
+    plain.rounding = Rounding::None;
+    let plain = times(date(2026, 3, 1), 36.8, 10.2, &tz("Africa/Tunis"), &plain);
+    assert_eq!(
+        secs(moved.get(Prayer::Dhuhr).unwrap()) - secs(plain.get(Prayer::Dhuhr).unwrap()),
+        300
+    );
+}
+
+/// Impossible adjustments and intervals are rejected.
+#[test]
+fn parameter_bounds() {
+    let zone = tz("Africa/Tunis");
+    let coords = Coordinates::new(36.8, 10.2).unwrap();
+    let d = date(2026, 3, 1);
+    let mut params = Params::new(Method::Mwl);
+    params.extra.isha = 181;
+    assert!(matches!(
+        PrayerTimes::compute(d, &coords, &zone, &params),
+        Err(Error::InvalidParams(_))
+    ));
+    params.extra.isha = 180;
+    assert!(PrayerTimes::compute(d, &coords, &zone, &params).is_ok());
+    let mut params = Params::new(Method::UmmAlQura);
+    params.method.isha = rs_salah::IshaRule::Interval {
+        minutes: 301,
+        ramadan_minutes: None,
+    };
+    assert!(matches!(
+        PrayerTimes::compute(d, &coords, &zone, &params),
+        Err(Error::InvalidParams(_))
+    ));
+    let mut params = Params::new(Method::Mwl);
+    params.method.maghrib = rs_salah::MaghribRule::Interval(121);
+    assert!(matches!(
+        PrayerTimes::compute(d, &coords, &zone, &params),
+        Err(Error::InvalidParams(_))
+    ));
 }

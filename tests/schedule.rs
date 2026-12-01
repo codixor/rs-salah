@@ -2,7 +2,7 @@
 use jiff::civil::date;
 use jiff::tz::TimeZone;
 use jiff::{Span, Timestamp};
-use rs_salah::{Coordinates, Method, Params, Prayer, PrayerTimes, days};
+use rs_salah::{Coordinates, Method, Params, Prayer, PrayerTimes, days, days_with_ramadan};
 
 fn tunis() -> (Coordinates, TimeZone, Params) {
     (
@@ -56,4 +56,24 @@ fn days_range() {
     let r: Vec<_> = days(date(1899, 12, 30), date(1900, 1, 1), &c, &tz, &p).collect();
     assert_eq!(r.len(), 3);
     assert!(r[0].is_err() && r[1].is_err() && r[2].is_ok());
+}
+
+/// Umm al-Qura Isha is Maghrib + 90 min, + 120 in Ramadan. `days` keeps one
+/// flag for the whole range; `days_with_ramadan` switches on the given dates.
+#[test]
+fn ramadan_switches_per_date() {
+    let coords = Coordinates::new(21.4225, 39.8262).unwrap();
+    let zone = TimeZone::get("Asia/Riyadh").unwrap();
+    let params = Params::new(Method::UmmAlQura);
+    let (start, end) = (date(2026, 2, 16), date(2026, 2, 20));
+    let first = date(2026, 2, 18);
+    let gap = |t: &PrayerTimes| {
+        t.get(Prayer::Isha).unwrap().timestamp().as_second()
+            - t.get(Prayer::Maghrib).unwrap().timestamp().as_second()
+    };
+    let per_day: Vec<i64> = days_with_ramadan(start, end, &coords, &zone, &params, |d| d >= first)
+        .map(|t| gap(&t.unwrap()))
+        .collect();
+    assert_eq!(per_day, [5400, 5400, 7200, 7200, 7200]);
+    assert!(days(start, end, &coords, &zone, &params).all(|t| gap(&t.unwrap()) == 5400));
 }

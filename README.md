@@ -12,7 +12,8 @@ built on [`jiff`](https://crates.io/crates/jiff).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
-- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85.
+- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85; CI builds
+  with the committed `Cargo.lock`.
 
 ## Install
 
@@ -49,8 +50,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 More in [`examples/`](examples/): `cargo run --example today` and
-`cargo run --example qibla`. `rs_salah::days` iterates over a date range, and
-`PrayerTimes::current` / `PrayerTimes::next` find the current and next prayer.
+`cargo run --example qibla`. `rs_salah::days` iterates over a date range with
+one `Params`; `rs_salah::days_with_ramadan` takes a per-date callback so
+Umm al-Qura's Ramadan Isha interval switches on the right days.
+`PrayerTimes::current` / `PrayerTimes::next` find the current and next prayer
+within that day: before Fajr `current` is `None` (look at the previous day),
+and after Isha `next` is `None` (look at the next day).
 
 A time can be missing, for example Isha in a high-latitude summer.
 `PrayerTimes::status` tells whether each time was computed directly, replaced
@@ -69,6 +74,15 @@ minute adjustment, before display rounding.
 For fixed-interval Isha, the interval starts at the calculated Maghrib.
 Per-prayer adjustments are applied afterwards. For example, adding ten minutes
 to Maghrib alone changes a displayed 90-minute gap to 80 minutes.
+Adjustments never move a prayer past its neighbour: a time stops one minute
+short of the previous or next prayer, except that a time may reach Maghrib,
+Isha or Midnight exactly.
+
+Inputs are bounded: elevation -500 to 10,000 m (no horizon dip below sea
+level), each adjustment total within ±180 min, Isha interval at most 300 min
+and Maghrib interval at most 120 min; otherwise `compute` returns an error.
+`MidnightMode::SunsetToFajr` (called "standard" by some libraries) is the
+midpoint from sunset to the next Fajr.
 
 ## Methods
 

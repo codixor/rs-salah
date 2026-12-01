@@ -467,7 +467,7 @@ fn polar_night_divisions_use_the_next_schedule() {
     let zone = tz("Europe/Oslo");
     for d in [date(2026, 6, 21), date(2026, 7, 20), date(2026, 7, 24)] {
         for rule in [PolarRule::ClosestDay, PolarRule::NearestLatitude] {
-            for mode in [MidnightMode::Standard, MidnightMode::SunsetToSunrise] {
+            for mode in [MidnightMode::SunsetToFajr, MidnightMode::SunsetToSunrise] {
                 let mut params = exact(Method::Mwl);
                 params.polar = rule;
                 params.method.midnight = mode;
@@ -475,7 +475,7 @@ fn polar_night_divisions_use_the_next_schedule() {
                 params.extra.sunrise = 4;
                 let t = times(d, 69.6492, 18.9553, &zone, &params);
                 let next = times(d.tomorrow().unwrap(), 69.6492, 18.9553, &zone, &params);
-                let end = if mode == MidnightMode::Standard {
+                let end = if mode == MidnightMode::SunsetToFajr {
                     Prayer::Fajr
                 } else {
                     Prayer::Sunrise

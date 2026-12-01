@@ -8,3 +8,4 @@ cc e04841123661ba5f04a07c0d06f76b940f5ed316faf7cbebede4ea76a328902f # shrinks to
 cc 8656be388dde9b8adbda4da0249cf8111aef9ccf3b1d616ba63aca4a04ce2e6b # shrinks to lat = 0.0, lon = 0.0, day = 0, method = 17, hanafi = false
 cc 6cbe709a685fc2212abb343102a64d2ae98153ee422777fa6ba9334861e4388f # shrinks to lat = -50.52681944139584, lon = 0.0, day = 27363, method = 38, hanafi = false
 cc b13bebbc7da185d783c73acb4060623700e839069ce78465e5a6caf353c72205 # shrinks to lat = 52.3236732751586, lon = 0.0, day = 44338, method = 59, hanafi = false
+cc 5c87962235333fcf7636c645552caa3b2c278826f624cb1d5de23dc670820226 # shrinks to lat = 54.6090958148853, lon = 0.0, day = 19143, method = 59, hanafi = false

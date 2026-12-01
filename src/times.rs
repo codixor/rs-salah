@@ -100,7 +100,7 @@ impl PrayerTimes {
         if params.needs_opt_in() {
             return Err(Error::UnverifiedMethod(params.source()));
         }
-        validate(&params.method)?;
+        validate(&params.method, &params.extra)?;
         let horizon = standard_horizon_deg(
             coords.elevation_m(),
             params.elevation.unwrap_or(params.method.elevation),
@@ -123,9 +123,12 @@ impl PrayerTimes {
         let adjust = total_adjustments(&params.method.adjustments, &params.extra);
         let mut times: [Option<ZonedDateTime>; PRAYERS] = Default::default();
         let mut status = [TimeStatus::Computed; PRAYERS];
+        let adjusted = keep_order(&events, &adjust);
         for (i, (event, how)) in events.into_iter().enumerate() {
-            let zoned = event.and_then(|t| {
-                to_zoned(t, adjust[i], params.rounding, tz).ok_or(Reason::SunNeverReachesAngle)
+            let zoned = event.and_then(|_| {
+                adjusted[i]
+                    .and_then(|t| to_zoned(t, params.rounding, tz))
+                    .ok_or(Reason::SunNeverReachesAngle)
             });
             match zoned {
                 Ok(z) => {
@@ -158,7 +161,37 @@ impl PrayerTimes {
     }
 }
 
-fn validate(m: &MethodParams) -> Result<(), Error> {
+/// The largest minute adjustment allowed for one prayer, method and caller
+/// combined.
+const MAX_ADJUSTMENT_MINUTES: i32 = 180;
+
+fn validate(m: &MethodParams, extra: &Adjustments) -> Result<(), Error> {
+    if total_adjustments(&m.adjustments, extra)
+        .iter()
+        .any(|a| a.abs() > MAX_ADJUSTMENT_MINUTES)
+    {
+        return Err(Error::InvalidParams(
+            "a prayer's minute adjustments must total at most 180 minutes either way",
+        ));
+    }
+    if let IshaRule::Interval {
+        minutes,
+        ramadan_minutes,
+    } = m.isha
+    {
+        if minutes > 300 || ramadan_minutes.is_some_and(|r| r > 300) {
+            return Err(Error::InvalidParams(
+                "Isha interval must be at most 300 minutes",
+            ));
+        }
+    }
+    if let MaghribRule::Interval(minutes) = m.maghrib {
+        if minutes > 120 {
+            return Err(Error::InvalidParams(
+                "Maghrib interval must be at most 120 minutes",
+            ));
+        }
+    }
     let below_horizon = |a: f64| a > 0.0 && a < 90.0;
     if !below_horizon(m.fajr_angle) {
         return Err(Error::InvalidParams(
@@ -490,7 +523,7 @@ impl ResolvedDay {
         let next_raw = next.solar.fajr_raw(params, &next.horizon);
         let next_fajr = next.fajr(params, next_raw);
         let (end_prayer, end) = match m.midnight {
-            MidnightMode::Standard => (Prayer::Fajr, next_fajr),
+            MidnightMode::SunsetToFajr => (Prayer::Fajr, next_fajr),
             MidnightMode::SunsetToSunrise => (Prayer::Sunrise, next.computed(next.horizon.sunrise)),
         };
         // Both endpoints use their own day's polar substitution and offsets.
@@ -583,16 +616,60 @@ fn utc_start(date: Date) -> Result<i64, Error> {
 /// Converts UT seconds to a zoned time: to the nearest second, plus
 /// `adjust_minutes`, then rounded in local wall-clock time. `None` for a
 /// non-finite or unrepresentable time.
-fn to_zoned(
-    ut_seconds: f64,
-    adjust_minutes: i32,
-    rounding: Rounding,
-    tz: &TimeZone,
-) -> Option<ZonedDateTime> {
+/// The day's times in UT seconds with their minute adjustments, where an
+/// adjustment never carries a prayer past its neighbour in the day's order
+/// (Fajr, sunrise, Dhuhr, Asr, sunset, Maghrib, Isha, Midnight): a negative
+/// adjustment stops one minute after the previous time and a positive one
+/// one minute before the next (at the neighbour for Maghrib and Isha), but
+/// never beyond the unadjusted time. Midnight is measured to the next Fajr
+/// as shown, so Isha also stays before the next day's Fajr.
+fn keep_order(events: &[Timed; PRAYERS], adjust: &[i32; PRAYERS]) -> [Option<f64>; PRAYERS] {
+    const CHAIN: [Prayer; 8] = [
+        Prayer::Fajr,
+        Prayer::Sunrise,
+        Prayer::Dhuhr,
+        Prayer::Asr,
+        Prayer::Sunset,
+        Prayer::Maghrib,
+        Prayer::Isha,
+        Prayer::Midnight,
+    ];
+    let raw: [Option<f64>; PRAYERS] = std::array::from_fn(|i| events[i].0.ok());
+    let shifted: [Option<f64>; PRAYERS] =
+        std::array::from_fn(|i| raw[i].map(|t| t + f64::from(adjust[i]) * 60.0));
+    // Times may be equal across Sunset, Maghrib, Isha and Midnight.
+    let gap = |later: Prayer| match later {
+        Prayer::Maghrib | Prayer::Isha | Prayer::Midnight => 0.0,
+        _ => 60.0,
+    };
+    let mut out = shifted;
+    for (k, &p) in CHAIN.iter().enumerate() {
+        let i = p as usize;
+        let (Some(r), Some(t)) = (raw[i], shifted[i]) else {
+            continue;
+        };
+        if adjust[i] < 0 {
+            let floor = CHAIN[..k].iter().rev().find_map(|&q| shifted[q as usize]);
+            if let Some(f) = floor.map(|f| f + gap(p)) {
+                out[i] = Some(t.max(f.min(r)));
+            }
+        } else if adjust[i] > 0 {
+            let ceil = CHAIN[k + 1..]
+                .iter()
+                .find_map(|&q| shifted[q as usize].map(|n| (q, n)));
+            if let Some(c) = ceil.map(|(q, n)| n - gap(q)) {
+                out[i] = Some(t.min(c.max(r)));
+            }
+        }
+    }
+    out
+}
+
+fn to_zoned(ut_seconds: f64, rounding: Rounding, tz: &TimeZone) -> Option<ZonedDateTime> {
     if !ut_seconds.is_finite() {
         return None;
     }
-    let second = ut_seconds.round() as i64 + i64::from(adjust_minutes) * 60;
+    let second = ut_seconds.round() as i64;
     let offset = i64::from(tz.to_offset(Timestamp::from_second(second).ok()?).seconds());
     let into_minute = (second + offset).rem_euclid(60);
     let shift = match rounding {
@@ -614,7 +691,7 @@ mod tests {
     use super::*;
 
     fn rounded(second: i64, rounding: Rounding, tz: &TimeZone) -> i64 {
-        to_zoned(second as f64, 0, rounding, tz)
+        to_zoned(second as f64, rounding, tz)
             .unwrap()
             .timestamp()
             .as_second()
@@ -636,13 +713,13 @@ mod tests {
             .to_timestamp(date(1905, 6, 1).at(12, 0, 0, 0))
             .unwrap()
             .as_second();
-        let z = to_zoned(t as f64, 0, Rounding::Nearest, &paris).unwrap();
+        let z = to_zoned(t as f64, Rounding::Nearest, &paris).unwrap();
         assert_eq!(z.second(), 0);
     }
 
     #[test]
     fn non_finite_is_unavailable() {
-        assert!(to_zoned(f64::NAN, 0, Rounding::None, &TimeZone::UTC).is_none());
-        assert!(to_zoned(f64::INFINITY, 0, Rounding::None, &TimeZone::UTC).is_none());
+        assert!(to_zoned(f64::NAN, Rounding::None, &TimeZone::UTC).is_none());
+        assert!(to_zoned(f64::INFINITY, Rounding::None, &TimeZone::UTC).is_none());
     }
 }

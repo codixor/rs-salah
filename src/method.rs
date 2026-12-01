@@ -44,8 +44,10 @@ pub enum MaghribRule {
 pub enum MidnightMode {
     /// From sunset to the next Fajr. Every method uses it, including
     /// [`Method::Tehran`] and [`Method::Jafari`]: the University of Tehran's
-    /// timetables put midnight halfway from sunset to the next Fajr.
-    Standard,
+    /// timetables put midnight halfway from sunset to the next Fajr. (Some
+    /// libraries call the sunset-to-sunrise night "standard"; this crate
+    /// names both modes by their end points.)
+    SunsetToFajr,
     /// From sunset to the next sunrise.
     SunsetToSunrise,
 }
@@ -301,7 +303,7 @@ pub enum Method {
     Dordrecht,
     /// Moskee Anwar-e-Madinah, Eindhoven.
     ///
-    /// Poor fit: misses its official timetable by up to 53 min (Isha) on
+    /// Poor fit: misses its official timetable by up to 40 min (Isha) on
     /// some days; see `SOURCES.md`.
     Eindhoven,
     /// Caller-defined: starts from the MWL parameters; edit `Params::method`.
@@ -784,6 +786,6 @@ const BASE: MethodParams = MethodParams {
     adjustments: Adjustments::ZERO,
     elevation: false,
     high_latitude: HighLatitudeRule::Automatic,
-    midnight: MidnightMode::Standard,
+    midnight: MidnightMode::SunsetToFajr,
     seasonal: false,
 };

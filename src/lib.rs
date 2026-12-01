@@ -18,7 +18,7 @@ pub use error::Error;
 pub use method::{Basis, IshaRule, MaghribRule, Method, MethodParams, MidnightMode};
 pub use params::{Adjustments, HighLatitudeRule, Madhab, Params, PolarRule, Rounding, Shafaq};
 pub use qibla::{Qibla, qibla};
-pub use schedule::days;
+pub use schedule::{days, days_with_ramadan};
 pub use times::{Prayer, PrayerTimes, Reason, TimeStatus};
 
 #[cfg(doctest)]
