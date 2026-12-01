@@ -8,7 +8,7 @@ use std::{env, error::Error, net::IpAddr};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "usage: rs-salah-geoip-example <paged-city-pack> <ip> <method-id> [--zone <IANA-name>] [--local]";
+const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat]";
 
 fn named_zone(name: &str) -> Result<TimeZone> {
     let tz = TimeZone::get(name)?;
@@ -68,14 +68,21 @@ fn main() -> Result<()> {
     let method = Method::from_id(&args.next().ok_or(USAGE)?).ok_or("unknown method ID")?;
     let mut explicit = None;
     let mut local = false;
+    let mut flat = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--zone" if explicit.is_none() => explicit = Some(args.next().ok_or(USAGE)?),
             "--local" if !local => local = true,
+            "--flat" if !flat => flat = true,
             _ => return Err(USAGE.into()),
         }
     }
-    let location = GeoIpResolver::from_paged_packed_file(pack)?.lookup_ip_with_zone(ip)?;
+    let resolver = if flat {
+        GeoIpResolver::from_flat_packed_file(pack)?
+    } else {
+        GeoIpResolver::from_paged_packed_file(pack)?
+    };
+    let location = resolver.lookup_ip_with_zone(ip)?;
     let (zone, times) = schedule(
         location,
         explicit.as_deref(),

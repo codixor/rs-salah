@@ -93,7 +93,7 @@ midpoint from sunset to the next Fajr.
 ## Prayer times from an IP address
 
 The [GeoIP example](https://github.com/codixor/rs-salah/tree/main/examples/geoip) uses
-the [paged IPv4/IPv6 city pack from `rs-geoip` 0.4.0](https://github.com/codixor/rs-geoip/releases/tag/v0.4.0). It passes the approximate
+the [IPv4/IPv6 city packs from `rs-geoip` 0.4.0](https://github.com/codixor/rs-geoip/releases/tag/v0.4.0). It passes the approximate
 coordinates and the IANA time zone to `PrayerTimes::compute`. It calculates
 the local date in that zone, including changes in daylight saving time.
 
@@ -105,6 +105,7 @@ cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-p
 cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2001:8f8:1b69:: mwl
 ```
 
+For the flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
 The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
 See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.4.0/DATA-NOTICE.txt) for attribution.
 
