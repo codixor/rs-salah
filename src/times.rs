@@ -97,6 +97,9 @@ impl PrayerTimes {
         if !(FIRST_DATE..=LAST_DATE).contains(&date) {
             return Err(Error::UnsupportedDate);
         }
+        if params.needs_opt_in() {
+            return Err(Error::UnverifiedMethod(params.source()));
+        }
         validate(&params.method)?;
         let horizon = standard_horizon_deg(
             coords.elevation_m(),
@@ -509,9 +512,11 @@ impl ResolvedDay {
         // Below the seventh-of-night latitude, `Automatic` also keeps Isha
         // before the middle of the night to the next Fajr as shown (with its
         // minute adjustment), so Isha never passes Midnight.
-        let fajr_middle = sunset
-            .0
-            .and_then(|s| next_fajr.0.map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0));
+        let fajr_middle = sunset.0.and_then(|s| {
+            next_fajr
+                .0
+                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
+        });
         let isha_minutes = adjust[Prayer::Isha as usize];
         // The Isha solver takes its limit in the reference day's frame.
         let limit = fajr_middle.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);

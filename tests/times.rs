@@ -50,7 +50,7 @@ proptest! {
     ) {
         let d = date(1900, 1, 1).checked_add(jiff::Span::new().days(day)).unwrap();
         let zone = TimeZone::fixed(Offset::from_seconds((lon / 15.0).round() as i32 * 3600).unwrap());
-        let mut params = Params::new(Method::ALL[method]);
+        let mut params = Params::new(Method::ALL[method]).allow_unverified();
         params.rounding = Rounding::None;
         if hanafi { params.madhab = Madhab::Hanafi; }
         // Above 55°, next to polar day or night, a method's minute
@@ -207,7 +207,7 @@ fn isha_after_midnight() {
     };
     // Uncorrected times (no high-latitude rule).
     let uncorrected = |m: Method| {
-        let mut p = Params::new(m);
+        let mut p = Params::new(m).allow_unverified();
         p.method.high_latitude = HighLatitudeRule::None;
         p
     };
@@ -320,7 +320,7 @@ fn midnight_uses_shown_fajr() {
     let zone = tz("Europe/London");
     let d = date(2026, 12, 1);
     for method in [Method::London, Method::Eindhoven, Method::Mwl] {
-        let mut params = Params::new(method);
+        let mut params = Params::new(method).allow_unverified();
         params.rounding = Rounding::None;
         for extra in [0, 7] {
             params.extra.fajr = extra;

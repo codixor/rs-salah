@@ -436,20 +436,20 @@ fn fit(table: &Table, start: MethodParams, keep_angles: bool, maghrib_angle: boo
         )
     };
     let other = |col: usize| best_offset(table, &raw, col).0;
-    best.adjustments = Adjustments {
+    best.adjustments = Adjustments::new(
         fajr,
-        sunrise: other(SUNRISE),
-        dhuhr: other(DHUHR),
-        asr: other(ASR),
-        maghrib: other(MAGHRIB),
+        other(SUNRISE),
+        other(DHUHR),
+        other(ASR),
+        other(MAGHRIB),
         isha,
-    };
+    );
     best
 }
 
 /// Writes the golden residuals of `method` on `table`.
 fn golden(table: &Table, method: Method) -> Result<(), String> {
-    let mut params = Params::new(method);
+    let mut params = Params::new(method).allow_unverified();
     params.madhab = table.madhab;
     params.rounding = Rounding::None;
     let mut days = Vec::new();

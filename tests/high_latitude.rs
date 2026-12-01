@@ -34,7 +34,7 @@ fn secs(z: &ZonedDateTime) -> i64 {
 }
 
 fn exact(method: Method) -> Params {
-    let mut p = Params::new(method);
+    let mut p = Params::new(method).allow_unverified();
     p.rounding = Rounding::None;
     p
 }

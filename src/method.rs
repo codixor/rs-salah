@@ -73,7 +73,11 @@ pub enum Basis {
 }
 
 /// The parameters a method defines.
+///
+/// Build one with [`MethodParams::new`] or from [`Method::params`], then set
+/// fields; new fields may be added in later versions.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct MethodParams {
     /// Fajr: degrees of the Sun's centre below the horizon.
     pub fajr_angle: f64,
@@ -213,7 +217,7 @@ pub enum Method {
     Blackburn,
     /// Islamisches Zentrum Aachen (Bilal Moschee).
     ///
-    /// Poor fit: misses its official timetable by up to 104 min (Fajr) on
+    /// Poor fit: misses its official timetable by up to 31 min (Fajr) on
     /// some days; see `SOURCES.md`.
     Aachen,
     /// Islamisches Zentrum München.
@@ -235,7 +239,7 @@ pub enum Method {
     Nurnberg,
     /// Islamische Glaubensgemeinschaft in Österreich (IGGÖ).
     ///
-    /// Poor fit: misses its official timetable by up to 99 min (Fajr) on
+    /// Poor fit: misses its official timetable by up to 36 min (Fajr) on
     /// some days; see `SOURCES.md`.
     Austria,
     /// Exécutif des Musulmans de Belgique (EMB).
@@ -297,7 +301,7 @@ pub enum Method {
     Dordrecht,
     /// Moskee Anwar-e-Madinah, Eindhoven.
     ///
-    /// Poor fit: misses its official timetable by up to 64 min (Isha) on
+    /// Poor fit: misses its official timetable by up to 53 min (Isha) on
     /// some days; see `SOURCES.md`.
     Eindhoven,
     /// Caller-defined: starts from the MWL parameters; edit `Params::method`.
@@ -752,6 +756,17 @@ const fn angles(fajr_angle: f64, isha: f64) -> MethodParams {
 }
 
 impl MethodParams {
+    /// A Fajr angle and an Isha rule, with Maghrib at sunset, no minute
+    /// adjustments, no elevation dip, [`HighLatitudeRule::Automatic`] and
+    /// the standard midnight.
+    pub const fn new(fajr_angle: f64, isha: IshaRule) -> MethodParams {
+        MethodParams {
+            fajr_angle,
+            isha,
+            ..BASE
+        }
+    }
+
     /// The same parameters with the method's minute adjustments.
     const fn with(self, adjustments: Adjustments) -> MethodParams {
         MethodParams {

@@ -5,8 +5,10 @@ built on [`jiff`](https://crates.io/crates/jiff).
 
 - Fajr, sunrise, Dhuhr, Asr, sunset, Maghrib, Isha, midnight and the last
   third of the night, as time-zone-aware `jiff::ZonedDateTime` values.
-- 60 calculation methods, each traced to the authority's own material
-  (see [SOURCES.md](SOURCES.md)).
+- 60 calculation methods. All but 12 are traced to the authority's own
+  material; those 12 are carried over unverified and, with the 18 that fit
+  their authority's timetable poorly, need an explicit opt-in (see
+  [SOURCES.md](SOURCES.md)).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
@@ -54,6 +56,11 @@ A time can be missing, for example Isha in a high-latitude summer.
 `PrayerTimes::status` tells whether each time was computed directly, replaced
 by a high-latitude or polar rule, or is unavailable and why.
 
+Most methods default to the `Automatic` high-latitude rule: Fajr no earlier
+and Isha no later than the middle of the night below 48° latitude, or than
+one seventh of the night from 48°, applied every day so times change
+smoothly through the year.
+
 A date skipped entirely by the local time zone yields `Error::SkippedDate`.
 In a date range, iteration continues on the next date. Polar midnight and the
 last third use the following day's resolved Fajr or sunrise, including its
@@ -77,13 +84,17 @@ checked and its basis in [SOURCES.md](SOURCES.md):
   over from the prayer_time_plus presets (MIT), not independently verified.
 
 `Method::basis` returns this basis in code (`Basis::Stated`, `Fitted`,
-`FittedPoor` or `Unverified`), so an app can warn before using a poor or
-unverified method.
+`FittedPoor` or `Unverified`). A `FittedPoor` or `Unverified` method needs
+`Params::new(method).allow_unverified()`; without it, `PrayerTimes::compute`
+returns `Error::UnverifiedMethod`. `Params::custom` takes your own
+`MethodParams` and needs no opt-in.
 
 `Method::from_id` accepts the ids listed there (for example `"mwl"`,
 `"isna"`, `"makkah"`, `"karachi"`, `"turkey"`, `"moonsighting"`).
 `Params::method` holds editable angles, intervals and offsets for custom
-setups.
+setups. `Params`, `MethodParams` and `Adjustments` may gain fields in later
+versions: build them with `Params::new`, `Params::custom`,
+`MethodParams::new` and `Adjustments::new`, then set fields.
 
 ## Measured accuracy
 

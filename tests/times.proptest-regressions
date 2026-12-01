@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc e04841123661ba5f04a07c0d06f76b940f5ed316faf7cbebede4ea76a328902f # shrinks to lat = 46.5442776100115, lon = 0.0, day = 34493, method = 1, hanafi = false
+cc 8656be388dde9b8adbda4da0249cf8111aef9ccf3b1d616ba63aca4a04ce2e6b # shrinks to lat = 0.0, lon = 0.0, day = 0, method = 17, hanafi = false
