@@ -1,8 +1,8 @@
 use super::*;
 use jiff::civil::date;
 use rs_geoip::ip_city_pack::{
-    CityTimeZones, PACKED_IP_CITY_DB_VERSION, PackedCityRecord, PackedIpCityDb, PackedRangeRecord,
-    PagedPackedIpCityDb,
+    CityTimeZones, Ipv6CityRange, PACKED_IP_CITY_DB_VERSION, PackedCityRecord, PackedIpCityDb,
+    PackedRangeRecord, PagedPackedIpCityDb,
 };
 use std::net::Ipv4Addr;
 
@@ -44,7 +44,12 @@ fn fixture(with_zones: bool) -> Result<GeoIpResolver> {
     let paged = PagedPackedIpCityDb::from_flat(&db, 1)?;
     let bytes = if with_zones {
         let names = CityTimeZones::from_city_names(rows.iter().map(|r| Some(r.4)))?;
-        paged.encode_bytes_with_zones(&names)?
+        let v6 = [Ipv6CityRange::new(
+            "2001:db8::1".parse()?,
+            "2001:db8::ff".parse()?,
+            0,
+        )];
+        paged.encode_bytes_with_ipv6(&names, &v6)?
     } else {
         paged.encode_bytes()?
     };
@@ -63,6 +68,20 @@ fn dubai_schedule_uses_tomorrow_at_utc_evening() -> Result<()> {
     )?;
     assert_eq!(zone.iana_name(), Some("Asia/Dubai"));
     assert_eq!(prayers.date(), date(2026, 12, 2));
+    Ok(())
+}
+
+#[test]
+fn ipv4_and_ipv6_for_the_same_city_produce_the_same_prayers() -> Result<()> {
+    let resolver = fixture(true)?;
+    let now = "2026-12-01T21:00:00Z".parse()?;
+    let v4 = resolver.lookup_ip_with_zone("192.0.2.1".parse()?)?;
+    let v6 = resolver.lookup_ip_with_zone("2001:db8::42".parse()?)?;
+    let (zone4, times4) = schedule(v4, None, false, Method::Mwl, now)?;
+    let (zone6, times6) = schedule(v6, None, false, Method::Mwl, now)?;
+    assert_eq!(zone4.iana_name(), Some("Asia/Dubai"));
+    assert_eq!(zone4.iana_name(), zone6.iana_name());
+    assert_eq!(times4, times6);
     Ok(())
 }
 

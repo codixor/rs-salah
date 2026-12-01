@@ -93,19 +93,24 @@ midpoint from sunset to the next Fajr.
 ## Prayer times from an IP address
 
 The [GeoIP example](https://github.com/codixor/rs-salah/tree/main/examples/geoip) uses
-a local paged IPv4 city pack from `rs-geoip` 0.3. It passes the approximate
+the [paged IPv4/IPv6 city pack from `rs-geoip` 0.4.0](https://github.com/codixor/rs-geoip/releases/tag/v0.4.0). It passes the approximate
 coordinates and the IANA time zone to `PrayerTimes::compute`. It calculates
 the local date in that zone, including changes in daylight saving time.
 
-From a checkout, replace the pack path and IP with values covered by your database:
+Download `ip-city-packed-paged.bin` from the linked release. From a checkout,
+these IPv4 and IPv6 ranges in the December 2026 pack both resolve to Dubai:
 
 ```sh
-cargo run --locked --manifest-path examples/geoip/Cargo.toml -- cities.paged.bin 192.0.2.1 mwl
+cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2.48.20.0 mwl
+cargo run --locked --manifest-path examples/geoip/Cargo.toml -- ip-city-packed-paged.bin 2001:8f8:1b69:: mwl
 ```
+
+The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
+See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.4.0/DATA-NOTICE.txt) for attribution.
 
 Pass `--zone Asia/Dubai` to override the pack. For a legacy pack or a city
 without a recognized zone, provide `--zone`. Add `--local` only when the device
-is in the correct time zone for this location. Country-only or unmatched IPv6
+is in the correct time zone for this location. Country-only or unmatched IP
 results need coordinates from another source. Choose the prayer method separately.
 For example, `AE` alone cannot choose between `dubai` and `emirates`.
 
