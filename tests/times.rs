@@ -188,10 +188,6 @@ fn dst_days() {
             "{dhuhr}"
         );
     }
-    // Apia skipped 2011-12-30 entirely; local noon resolves compatibly.
-    let zone = tz("Pacific/Apia");
-    let coords = Coordinates::new(-13.8333, -171.7667).unwrap();
-    assert!(PrayerTimes::compute(date(2011, 12, 30), &coords, &zone, &params).is_ok());
 }
 
 #[test]
@@ -368,4 +364,65 @@ fn midnight_modes() {
     params.method.midnight = MidnightMode::Standard;
     let standard = times(d, lat, lon, &zone, &params);
     assert!(standard.get(Prayer::Midnight).unwrap() < t.get(Prayer::Midnight).unwrap());
+}
+
+#[test]
+fn skipped_civil_date_does_not_duplicate_the_next_schedule() {
+    let zone = tz("Pacific/Apia");
+    let apia = Coordinates::new(-13.83, -171.75).unwrap();
+    let mut params = Params::new(Method::Mwl);
+    params.rounding = Rounding::None;
+    let dates: Vec<_> = rs_salah::days(
+        date(2011, 12, 29),
+        date(2011, 12, 31),
+        &apia,
+        &zone,
+        &params,
+    )
+    .collect();
+    assert_eq!(dates.len(), 3);
+    assert_eq!(dates[1], Err(Error::SkippedDate(date(2011, 12, 30))));
+    for (index, expected) in [(0, date(2011, 12, 29)), (2, date(2011, 12, 31))] {
+        assert_eq!(
+            dates[index]
+                .as_ref()
+                .unwrap()
+                .get(Prayer::Dhuhr)
+                .unwrap()
+                .date(),
+            expected
+        );
+    }
+    let start = secs(dates[0].as_ref().unwrap().get(Prayer::Sunset).unwrap());
+    let end = secs(dates[2].as_ref().unwrap().get(Prayer::Fajr).unwrap());
+    let mid = secs(dates[0].as_ref().unwrap().get(Prayer::Midnight).unwrap());
+    assert!((mid - (start + end) / 2).abs() <= 1);
+}
+
+#[test]
+fn fixed_isha_interval_precedes_independent_display_adjustments() {
+    let zone = tz("Asia/Riyadh");
+    let mut params = Params::new(Method::UmmAlQura);
+    params.extra.maghrib = 10;
+    params.extra.isha = 2;
+    for (ramadan, interval) in [(false, 90), (true, 120)] {
+        params.ramadan = ramadan;
+        let t = times(date(2026, 12, 1), 21.42, 39.83, &zone, &params);
+        let gap = secs(t.get(Prayer::Isha).unwrap()) - secs(t.get(Prayer::Maghrib).unwrap());
+        assert_eq!(gap, (interval + 2 - 10) * 60);
+    }
+}
+
+#[test]
+fn a_night_end_adjusted_before_sunset_is_unavailable() {
+    let mut params = Params::new(Method::Mwl);
+    params.extra.fajr = -24 * 60;
+    let times = times(date(2026, 2, 1), 36.8, 10.18, &tz("Africa/Tunis"), &params);
+    for prayer in [Prayer::Midnight, Prayer::LastThird] {
+        assert!(times.get(prayer).is_none());
+        assert_eq!(
+            times.status(prayer),
+            TimeStatus::Unavailable(Reason::NightEndBeforeSunset)
+        );
+    }
 }

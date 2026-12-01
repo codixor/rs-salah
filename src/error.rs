@@ -12,6 +12,8 @@ pub enum Error {
     InvalidElevation,
     /// The date is outside the supported range (1900-01-01 to 2200-12-31).
     UnsupportedDate,
+    /// The time zone skipped this entire civil date.
+    SkippedDate(jiff::civil::Date),
     /// A calculation parameter is invalid; the message says which.
     InvalidParams(&'static str),
     /// A time zone could not be resolved.
@@ -26,6 +28,7 @@ impl fmt::Display for Error {
             Self::UnsupportedDate => {
                 f.write_str("date outside the supported range 1900-01-01..=2200-12-31")
             }
+            Self::SkippedDate(date) => write!(f, "the time zone skipped {date}"),
             Self::InvalidParams(why) => write!(f, "invalid parameters: {why}"),
             Self::TimeZone(why) => write!(f, "time zone error: {why}"),
         }

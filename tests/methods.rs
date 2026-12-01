@@ -309,18 +309,46 @@ fn basis_matches_sources() {
         assert_eq!(method.basis(), expected, "{id}");
         if expected == Basis::FittedPoor {
             poor += 1;
-            let name = format!("{method:?},");
-            let at = src
-                .find(&format!("    {name}\n"))
-                .unwrap_or_else(|| panic!("{name}"));
-            let doc = &src[src[..at].rfind("pub enum Method").unwrap()..at];
-            let own = &doc[doc.rfind(",\n").map_or(0, |i| i + 2)..];
             assert!(
-                own.contains("Poor fit"),
+                has_poor_fit_warning(&src, method),
                 "{id}: rustdoc has no poor-fit warning"
             );
         }
     }
     assert_eq!(poor, 18);
     assert_eq!(Method::Custom.basis(), Method::Mwl.basis());
+}
+
+fn has_poor_fit_warning(source: &str, method: Method) -> bool {
+    let variant = format!("{method:?},");
+    let mut warned = false;
+    for line in source.lines().map(str::trim) {
+        if line == variant {
+            return warned;
+        }
+        if let Some(doc) = line.strip_prefix("///") {
+            warned |= doc.contains("Poor fit");
+        } else {
+            warned = false;
+        }
+    }
+    false
+}
+
+#[test]
+fn poor_fit_warning_belongs_to_its_variant_with_lf_or_crlf() {
+    for newline in ["\n", "\r\n"] {
+        let src = [
+            "pub enum Method {",
+            "    /// Poor fit.",
+            "    /// Details.",
+            "    Tajikistan,",
+            "    /// Another method.",
+            "    London,",
+            "}",
+        ]
+        .join(newline);
+        assert!(has_poor_fit_warning(&src, Method::Tajikistan));
+        assert!(!has_poor_fit_warning(&src, Method::London));
+    }
 }

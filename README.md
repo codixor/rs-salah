@@ -54,6 +54,15 @@ A time can be missing, for example Isha in a high-latitude summer.
 `PrayerTimes::status` tells whether each time was computed directly, replaced
 by a high-latitude or polar rule, or is unavailable and why.
 
+A date skipped entirely by the local time zone yields `Error::SkippedDate`.
+In a date range, iteration continues on the next date. Polar midnight and the
+last third use the following day's resolved Fajr or sunrise, including its
+minute adjustment, before display rounding.
+
+For fixed-interval Isha, the interval starts at the calculated Maghrib.
+Per-prayer adjustments are applied afterwards. For example, adding ten minutes
+to Maghrib alone changes a displayed 90-minute gap to 80 minutes.
+
 ## Methods
 
 Every method lists its authority, source document or URL, the date it was

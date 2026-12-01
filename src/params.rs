@@ -86,7 +86,8 @@ pub enum HighLatitudeRule {
     MiddleOfNight,
     /// Fajr and Isha bounded by one seventh of the night.
     SeventhOfNight,
-    /// Fajr and Isha bounded by angle/60 of the night. An Isha interval
+    /// Fajr and Isha bounded by angle/60 of the night. Fajr and Isha
+    /// angles above 60 degrees are invalid with this rule. An Isha interval
     /// has no angle and is left as is.
     TwilightAngle,
     /// No correction, then one seventh only where it is needed: Fajr when

@@ -10,7 +10,11 @@ use crate::params::{Adjustments, HighLatitudeRule};
 pub enum IshaRule {
     /// The Sun's centre this many degrees below the horizon after sunset.
     Angle(f64),
-    /// A fixed interval after Maghrib, with an optional interval for Ramadan.
+    /// A fixed interval from the calculated Maghrib, before per-prayer minute
+    /// adjustments. Maghrib and Isha each receive their own adjustment after
+    /// the interval calculation. For example, adding ten minutes to Maghrib
+    /// alone reduces the displayed gap by ten minutes. The Ramadan interval
+    /// follows the same order.
     Interval {
         /// Minutes after Maghrib.
         minutes: u16,
@@ -34,7 +38,7 @@ pub enum MaghribRule {
 /// How the night is measured for Midnight and the last third.
 ///
 /// The end of the night is the next Fajr or sunrise as shown, including its
-/// minute adjustment.
+/// minute adjustment, before the final display rounding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum MidnightMode {
