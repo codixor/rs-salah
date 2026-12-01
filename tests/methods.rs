@@ -109,7 +109,7 @@ fn official_tables() {
         )
         .unwrap();
         let zone = TimeZone::get(loc["timezone"].as_str().unwrap()).unwrap();
-        let mut params = Params::new(method);
+        let mut params = Params::new(method).allow_unverified();
         params.rounding = Rounding::None;
         params.madhab = match v["asr"].as_str().unwrap() {
             "hanafi" => Madhab::Hanafi,
@@ -351,4 +351,33 @@ fn poor_fit_warning_belongs_to_its_variant_with_lf_or_crlf() {
         assert!(has_poor_fit_warning(&src, Method::Tajikistan));
         assert!(!has_poor_fit_warning(&src, Method::London));
     }
+}
+
+/// FittedPoor and Unverified methods need an explicit opt-in; the others,
+/// and caller-defined parameters, do not.
+#[test]
+fn unverified_methods_need_opt_in() {
+    use rs_salah::{Basis, Error, MethodParams};
+    let coords = Coordinates::new(50.7753, 6.0839).unwrap();
+    let zone = TimeZone::get("Europe/Berlin").unwrap();
+    let d = jiff::civil::date(2026, 6, 1);
+    let mut gated = 0;
+    for &method in Method::ALL {
+        let plain = PrayerTimes::compute(d, &coords, &zone, &Params::new(method));
+        let opted =
+            PrayerTimes::compute(d, &coords, &zone, &Params::new(method).allow_unverified());
+        assert!(opted.is_ok(), "{method:?}");
+        if matches!(method.basis(), Basis::FittedPoor | Basis::Unverified) {
+            gated += 1;
+            assert_eq!(plain.unwrap_err(), Error::UnverifiedMethod(method));
+        } else {
+            assert!(plain.is_ok(), "{method:?}");
+        }
+    }
+    assert_eq!(gated, 30);
+    let custom = Params::custom(Method::Aachen.params());
+    assert_eq!(custom.source(), Method::Custom);
+    assert!(PrayerTimes::compute(d, &coords, &zone, &custom).is_ok());
+    let built = Params::custom(MethodParams::new(18.0, rs_salah::IshaRule::Angle(17.0)));
+    assert_eq!(built.method, Method::Mwl.params());
 }

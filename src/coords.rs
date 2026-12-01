@@ -32,9 +32,11 @@ impl Coordinates {
         })
     }
 
-    /// Returns these coordinates with the given elevation in metres.
+    /// Returns these coordinates with the given elevation in metres, from
+    /// -500 (below the Dead Sea shore) to 10,000 (above every summit).
+    /// Below sea level the horizon dip is zero.
     pub fn with_elevation(mut self, metres: f64) -> Result<Self, Error> {
-        if !metres.is_finite() {
+        if !(-500.0..=10_000.0).contains(&metres) {
             return Err(Error::InvalidElevation);
         }
         self.elevation_m = metres;

@@ -48,6 +48,19 @@ fn coords_validation() {
         .with_elevation(-430.0)
         .unwrap();
     assert_eq!(low.elevation_m(), -430.0);
+    for bad in [1e9, 10_000.5, -500.5] {
+        assert_eq!(
+            Coordinates::new(0.0, 0.0).unwrap().with_elevation(bad),
+            Err(Error::InvalidElevation),
+            "{bad}"
+        );
+    }
+    assert!(
+        Coordinates::new(0.0, 0.0)
+            .unwrap()
+            .with_elevation(8_849.0)
+            .is_ok()
+    );
 }
 
 #[test]

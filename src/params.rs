@@ -1,6 +1,6 @@
 //! Calculation parameters chosen by the caller.
 
-use crate::method::{Method, MethodParams};
+use crate::method::{Basis, Method, MethodParams};
 
 /// Asr school: the shadow factor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -36,7 +36,11 @@ pub enum Rounding {
 }
 
 /// Per-prayer adjustments in minutes.
+///
+/// Build one with [`Adjustments::new`] or start from [`Adjustments::ZERO`]
+/// and set fields; new fields may be added in later versions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
 pub struct Adjustments {
     /// Fajr.
     pub fajr: i16,
@@ -53,6 +57,25 @@ pub struct Adjustments {
 }
 
 impl Adjustments {
+    /// Adjustments in minutes for Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha.
+    pub const fn new(
+        fajr: i16,
+        sunrise: i16,
+        dhuhr: i16,
+        asr: i16,
+        maghrib: i16,
+        isha: i16,
+    ) -> Self {
+        Adjustments {
+            fajr,
+            sunrise,
+            dhuhr,
+            asr,
+            maghrib,
+            isha,
+        }
+    }
+
     /// No adjustment.
     pub const ZERO: Adjustments = Adjustments {
         fajr: 0,
@@ -90,15 +113,13 @@ pub enum HighLatitudeRule {
     /// angles above 60 degrees are invalid with this rule. An Isha interval
     /// has no angle and is left as is.
     TwilightAngle,
-    /// No correction, then one seventh only where it is needed: Fajr when
-    /// it is missing or falls in the first half of its night, Isha when it
-    /// is missing or not before the middle of the uncorrected night (sunset
-    /// to the next Fajr before any correction, with its minute adjustment;
-    /// an Isha angle with no such Fajr counts as past it). Both judgements
-    /// use uncorrected times only, so each prayer switches once into the
-    /// portion and once back per season. Replaced times report
-    /// `Adjusted(SeventhOfNight)`. Midnight and the last third still run
-    /// from sunset to the corrected next Fajr as shown.
+    /// The middle of the night below 48° latitude (north or south) and one
+    /// seventh of the night from 48°, applied every day like those rules:
+    /// Fajr no earlier and Isha no later than the bound. Isha is also kept
+    /// no later than Midnight. When Maghrib is later than Midnight, Isha is
+    /// unavailable ([`crate::Reason::MaghribAfterMidnight`]). Times move smoothly through the
+    /// year; replaced times report `Adjusted(MiddleOfNight)` or
+    /// `Adjusted(SeventhOfNight)`.
     Automatic,
 }
 
@@ -132,7 +153,16 @@ pub enum Shafaq {
 }
 
 /// Everything a calculation needs besides date, place and time zone.
+///
+/// Start from [`Params::new`] (a named method) or [`Params::custom`], then
+/// set fields; new fields may be added in later versions.
+///
+/// Methods whose [`Basis`] is [`Basis::FittedPoor`] or [`Basis::Unverified`]
+/// need [`Params::allow_unverified`]: without it,
+/// [`PrayerTimes::compute`](crate::PrayerTimes::compute) returns
+/// [`Error::UnverifiedMethod`](crate::Error::UnverifiedMethod).
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct Params {
     /// The method's parameters; editable.
     pub method: MethodParams,
@@ -150,6 +180,8 @@ pub struct Params {
     pub polar: PolarRule,
     /// Twilight variant (Moonsighting Committee only).
     pub shafaq: Shafaq,
+    source: Method,
+    unverified_allowed: bool,
 }
 
 impl Params {
@@ -157,8 +189,16 @@ impl Params {
     /// Ramadan, no extra adjustments, the method's elevation setting,
     /// polar times unavailable and general shafaq.
     pub fn new(method: Method) -> Params {
+        let mut params = Params::custom(method.params());
+        params.source = method;
+        params
+    }
+
+    /// The same defaults for caller-defined method parameters. The result
+    /// reports [`Method::Custom`] and needs no opt-in.
+    pub fn custom(method: MethodParams) -> Params {
         Params {
-            method: method.params(),
+            method,
             madhab: Madhab::Shafi,
             rounding: Rounding::Nearest,
             ramadan: false,
@@ -166,6 +206,29 @@ impl Params {
             elevation: None,
             polar: PolarRule::Unavailable,
             shafaq: Shafaq::General,
+            source: Method::Custom,
+            unverified_allowed: false,
         }
+    }
+
+    /// Accept a method whose values miss its authority's timetable by more
+    /// than 5 min ([`Basis::FittedPoor`]) or have no reachable official
+    /// source ([`Basis::Unverified`]). Check `SOURCES.md` first.
+    pub fn allow_unverified(mut self) -> Params {
+        self.unverified_allowed = true;
+        self
+    }
+
+    /// The named method these parameters came from ([`Method::Custom`] for
+    /// [`Params::custom`]).
+    pub fn source(&self) -> Method {
+        self.source
+    }
+
+    /// Whether the source method needs [`Params::allow_unverified`] and
+    /// has not been given it.
+    pub(crate) fn needs_opt_in(&self) -> bool {
+        !self.unverified_allowed
+            && matches!(self.source.basis(), Basis::FittedPoor | Basis::Unverified)
     }
 }

@@ -5,12 +5,15 @@ built on [`jiff`](https://crates.io/crates/jiff).
 
 - Fajr, sunrise, Dhuhr, Asr, sunset, Maghrib, Isha, midnight and the last
   third of the night, as time-zone-aware `jiff::ZonedDateTime` values.
-- 60 calculation methods, each traced to the authority's own material
-  (see [SOURCES.md](SOURCES.md)).
+- 60 calculation methods. All but 12 are traced to the authority's own
+  material; those 12 are carried over unverified and, with the 18 that fit
+  their authority's timetable poorly, need an explicit opt-in (see
+  [SOURCES.md](SOURCES.md)).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
-- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85.
+- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
+  with the committed `Cargo.lock`.
 
 ## Install
 
@@ -47,12 +50,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 More in [`examples/`](examples/): `cargo run --example today` and
-`cargo run --example qibla`. `rs_salah::days` iterates over a date range, and
-`PrayerTimes::current` / `PrayerTimes::next` find the current and next prayer.
+`cargo run --example qibla`. `rs_salah::days` iterates over a date range with
+one `Params`; `rs_salah::days_with_ramadan` takes a per-date callback so
+Umm al-Qura's Ramadan Isha interval switches on the right days.
+`PrayerTimes::current` / `PrayerTimes::next` find the current and next prayer
+within that day: before Fajr `current` is `None` (look at the previous day),
+and after Isha `next` is `None` (look at the next day).
 
 A time can be missing, for example Isha in a high-latitude summer.
 `PrayerTimes::status` tells whether each time was computed directly, replaced
 by a high-latitude or polar rule, or is unavailable and why.
+
+Most methods default to the `Automatic` high-latitude rule: Fajr no earlier
+and Isha no later than the middle of the night below 48° latitude, or than
+one seventh of the night from 48°, applied every day so times change
+smoothly through the year. If the displayed Maghrib is already later than Midnight,
+`Automatic` reports Isha as unavailable with `Reason::MaghribAfterMidnight`.
 
 A date skipped entirely by the local time zone yields `Error::SkippedDate`.
 In a date range, iteration continues on the next date. Polar midnight and the
@@ -62,6 +75,15 @@ minute adjustment, before display rounding.
 For fixed-interval Isha, the interval starts at the calculated Maghrib.
 Per-prayer adjustments are applied afterwards. For example, adding ten minutes
 to Maghrib alone changes a displayed 90-minute gap to 80 minutes.
+Adjustments never move a prayer past its neighbour: a time stops one minute
+short of the previous or next prayer, except that a time may reach Maghrib,
+Isha or Midnight exactly.
+
+Inputs are bounded: elevation -500 to 10,000 m (no horizon dip below sea
+level), each adjustment total within ±180 min, Isha interval at most 300 min
+and Maghrib interval at most 120 min; otherwise `compute` returns an error.
+`MidnightMode::SunsetToFajr` (called "standard" by some libraries) is the
+midpoint from sunset to the next Fajr.
 
 ## Methods
 
@@ -77,13 +99,17 @@ checked and its basis in [SOURCES.md](SOURCES.md):
   over from the prayer_time_plus presets (MIT), not independently verified.
 
 `Method::basis` returns this basis in code (`Basis::Stated`, `Fitted`,
-`FittedPoor` or `Unverified`), so an app can warn before using a poor or
-unverified method.
+`FittedPoor` or `Unverified`). A `FittedPoor` or `Unverified` method needs
+`Params::new(method).allow_unverified()`; without it, `PrayerTimes::compute`
+returns `Error::UnverifiedMethod`. `Params::custom` takes your own
+`MethodParams` and needs no opt-in.
 
 `Method::from_id` accepts the ids listed there (for example `"mwl"`,
 `"isna"`, `"makkah"`, `"karachi"`, `"turkey"`, `"moonsighting"`).
 `Params::method` holds editable angles, intervals and offsets for custom
-setups.
+setups. `Params`, `MethodParams` and `Adjustments` may gain fields in later
+versions: build them with `Params::new`, `Params::custom`,
+`MethodParams::new` and `Adjustments::new`, then set fields.
 
 ## Measured accuracy
 

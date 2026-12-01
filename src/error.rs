@@ -8,7 +8,7 @@ use std::fmt;
 pub enum Error {
     /// Latitude or longitude is not finite, or latitude is outside [-90, 90].
     InvalidCoordinates,
-    /// Elevation is not finite.
+    /// Elevation is not finite or outside -500 to 10,000 m.
     InvalidElevation,
     /// The date is outside the supported range (1900-01-01 to 2200-12-31).
     UnsupportedDate,
@@ -18,6 +18,10 @@ pub enum Error {
     InvalidParams(&'static str),
     /// A time zone could not be resolved.
     TimeZone(String),
+    /// The method needs [`Params::allow_unverified`](crate::Params::allow_unverified):
+    /// its values miss its authority's timetable by more than 5 min, or no
+    /// official source was reachable. See [`Method::basis`](crate::Method::basis).
+    UnverifiedMethod(crate::Method),
 }
 
 impl fmt::Display for Error {
@@ -31,6 +35,11 @@ impl fmt::Display for Error {
             Self::SkippedDate(date) => write!(f, "the time zone skipped {date}"),
             Self::InvalidParams(why) => write!(f, "invalid parameters: {why}"),
             Self::TimeZone(why) => write!(f, "time zone error: {why}"),
+            Self::UnverifiedMethod(m) => write!(
+                f,
+                "method {} is not verified against an official timetable; opt in with Params::allow_unverified",
+                m.id()
+            ),
         }
     }
 }

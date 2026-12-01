@@ -44,8 +44,10 @@ pub enum MaghribRule {
 pub enum MidnightMode {
     /// From sunset to the next Fajr. Every method uses it, including
     /// [`Method::Tehran`] and [`Method::Jafari`]: the University of Tehran's
-    /// timetables put midnight halfway from sunset to the next Fajr.
-    Standard,
+    /// timetables put midnight halfway from sunset to the next Fajr. (Some
+    /// libraries call the sunset-to-sunrise night "standard"; this crate
+    /// names both modes by their end points.)
+    SunsetToFajr,
     /// From sunset to the next sunrise.
     SunsetToSunrise,
 }
@@ -73,7 +75,11 @@ pub enum Basis {
 }
 
 /// The parameters a method defines.
+///
+/// Build one with [`MethodParams::new`] or from [`Method::params`], then set
+/// fields; new fields may be added in later versions.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct MethodParams {
     /// Fajr: degrees of the Sun's centre below the horizon.
     pub fajr_angle: f64,
@@ -213,7 +219,7 @@ pub enum Method {
     Blackburn,
     /// Islamisches Zentrum Aachen (Bilal Moschee).
     ///
-    /// Poor fit: misses its official timetable by up to 104 min (Fajr) on
+    /// Poor fit: misses its official timetable by up to 31 min (Fajr) on
     /// some days; see `SOURCES.md`.
     Aachen,
     /// Islamisches Zentrum München.
@@ -235,7 +241,7 @@ pub enum Method {
     Nurnberg,
     /// Islamische Glaubensgemeinschaft in Österreich (IGGÖ).
     ///
-    /// Poor fit: misses its official timetable by up to 99 min (Fajr) on
+    /// Poor fit: misses its official timetable by up to 36 min (Fajr) on
     /// some days; see `SOURCES.md`.
     Austria,
     /// Exécutif des Musulmans de Belgique (EMB).
@@ -297,7 +303,7 @@ pub enum Method {
     Dordrecht,
     /// Moskee Anwar-e-Madinah, Eindhoven.
     ///
-    /// Poor fit: misses its official timetable by up to 64 min (Isha) on
+    /// Poor fit: misses its official timetable by up to 40 min (Isha) on
     /// some days; see `SOURCES.md`.
     Eindhoven,
     /// Caller-defined: starts from the MWL parameters; edit `Params::method`.
@@ -494,8 +500,11 @@ impl Method {
                 high_latitude: HighLatitudeRule::SeventhOfNight,
                 ..BASE
             },
-            Method::Aachen => angles(18.0, 17.0).with(adj(0, -4, 6, 2, 5, 0)),
-            Method::Munchen => angles(15.6, 14.7).with(adj(-13, -7, 5, 4, 7, 7)),
+            Method::Aachen => angles(18.0, 17.0).with(adj(-13, -4, 6, 2, 5, 11)),
+            Method::Munchen => MethodParams {
+                high_latitude: HighLatitudeRule::None,
+                ..angles(15.6, 14.7).with(adj(-13, -7, 5, 4, 7, 7))
+            },
             Method::Potsdam => MethodParams {
                 fajr_angle: 14.7,
                 isha: IshaRule::Angle(14.1),
@@ -510,7 +519,10 @@ impl Method {
                 high_latitude: HighLatitudeRule::SeventhOfNight,
                 ..BASE
             },
-            Method::Austria => angles(18.0, 16.0).with(adj(0, -7, 5, 4, 7, 0)),
+            Method::Austria => MethodParams {
+                high_latitude: HighLatitudeRule::TwilightAngle,
+                ..angles(18.0, 16.0).with(adj(9, -7, 5, 4, 7, -7))
+            },
             Method::Belgium => MethodParams {
                 fajr_angle: 18.0,
                 isha: IshaRule::Angle(15.7),
@@ -518,8 +530,14 @@ impl Method {
                 high_latitude: HighLatitudeRule::TwilightAngle,
                 ..BASE
             },
-            Method::Luxembourg => angles(12.9, 12.8),
-            Method::Czech => angles(12.0, 12.0).with(adj(-1, -4, 4, 0, 3, 0)),
+            Method::Luxembourg => MethodParams {
+                high_latitude: HighLatitudeRule::None,
+                ..angles(12.9, 12.8)
+            },
+            Method::Czech => MethodParams {
+                high_latitude: HighLatitudeRule::None,
+                ..angles(12.0, 12.0).with(adj(-1, -4, 4, 0, 3, 0))
+            },
             Method::Switzerland => angles(18.0, 16.0).with(adj(0, -7, 5, 4, 7, 0)),
             Method::Fribourg => angles(14.9, 11.2).with(adj(0, 0, 1, 1, 1, 19)),
             Method::Uoif => angles(12.0, 12.0).with(adj(-5, 0, 5, 0, 3, 5)),
@@ -578,7 +596,10 @@ impl Method {
                 high_latitude: HighLatitudeRule::SeventhOfNight,
                 ..BASE
             },
-            Method::Eindhoven => angles(15.1, 16.8).with(adj(-27, 0, 0, 2, 4, 1)),
+            Method::Eindhoven => MethodParams {
+                high_latitude: HighLatitudeRule::MiddleOfNight,
+                ..angles(18.0, 10.1).with(adj(0, 0, 0, 2, 4, 30))
+            },
             Method::Custom => Method::Mwl.params(),
         }
     }
@@ -737,6 +758,17 @@ const fn angles(fajr_angle: f64, isha: f64) -> MethodParams {
 }
 
 impl MethodParams {
+    /// A Fajr angle and an Isha rule, with Maghrib at sunset, no minute
+    /// adjustments, no elevation dip, [`HighLatitudeRule::Automatic`] and
+    /// the standard midnight.
+    pub const fn new(fajr_angle: f64, isha: IshaRule) -> MethodParams {
+        MethodParams {
+            fajr_angle,
+            isha,
+            ..BASE
+        }
+    }
+
     /// The same parameters with the method's minute adjustments.
     const fn with(self, adjustments: Adjustments) -> MethodParams {
         MethodParams {
@@ -754,6 +786,6 @@ const BASE: MethodParams = MethodParams {
     adjustments: Adjustments::ZERO,
     elevation: false,
     high_latitude: HighLatitudeRule::Automatic,
-    midnight: MidnightMode::Standard,
+    midnight: MidnightMode::SunsetToFajr,
     seasonal: false,
 };
