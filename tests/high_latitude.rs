@@ -441,7 +441,7 @@ proptest::proptest! {
         lon in -180.0f64..180.0,
         day in 0i32..109_572,
         method in 0usize..Method::ALL.len(),
-        rule in 0usize..5,
+        rule in 0usize..6,
     ) {
         let d = date(1900, 1, 1).checked_add(jiff::Span::new().days(day)).unwrap();
         let zone = TimeZone::fixed(
@@ -454,6 +454,7 @@ proptest::proptest! {
             HighLatitudeRule::SeventhOfNight,
             HighLatitudeRule::TwilightAngle,
             HighLatitudeRule::Automatic,
+            HighLatitudeRule::AutomaticUnblended,
         ][rule];
         let t = times(d, lat, lon, &zone, &params);
         if let (Some(m), Some(i)) = (t.get(Prayer::Maghrib), t.get(Prayer::Isha)) {
@@ -581,13 +582,85 @@ fn automatic_reports_its_rule() {
         times(d, 48.0, 11.0, &zone, &params).get(Prayer::Fajr),
         times(d, 48.0, 11.0, &zone, &seventh).get(Prayer::Fajr)
     );
-    // At 43° it meets the middle of the night.
-    let mut middle = params;
-    middle.method.high_latitude = HighLatitudeRule::MiddleOfNight;
-    for prayer in [Prayer::Fajr, Prayer::Isha] {
+}
+
+#[test]
+fn automatic_applies_the_expected_night_fraction() {
+    use rs_salah::IshaRule;
+    let d = date(2026, 6, 21);
+    let zone = TimeZone::UTC;
+    let mut params = exact(Method::Mwl);
+    // Neither angle is reachable at these latitudes on the summer solstice.
+    params.method.fajr_angle = 25.0;
+    params.method.isha = IshaRule::Angle(25.0);
+    for (lat, fraction, rule) in [
+        (43.0, 0.5, HighLatitudeRule::MiddleOfNight),
+        (45.5, 9.0 / 28.0, HighLatitudeRule::Automatic),
+        (48.0, 1.0 / 7.0, HighLatitudeRule::SeventhOfNight),
+    ] {
+        let today = times(d, lat, 11.0, &zone, &params);
+        let before = times(d.yesterday().unwrap(), lat, 11.0, &zone, &params);
+        let after = times(d.tomorrow().unwrap(), lat, 11.0, &zone, &params);
+        let at = |t: &PrayerTimes, p| secs(t.get(p).unwrap()) as f64;
+        let sunrise = at(&today, Prayer::Sunrise);
+        let sunset = at(&today, Prayer::Sunset);
+        let fajr = sunrise - fraction * (sunrise - at(&before, Prayer::Sunset));
+        let isha = sunset + fraction * (at(&after, Prayer::Sunrise) - sunset);
+        for (prayer, expected) in [
+            (Prayer::Fajr, fajr),
+            (Prayer::Isha, isha.min(at(&today, Prayer::Midnight))),
+        ] {
+            assert_eq!(
+                today.status(prayer),
+                TimeStatus::Adjusted(rule),
+                "{lat} {prayer:?}"
+            );
+            // Public timestamps are rounded to the nearest second.
+            assert!(
+                (at(&today, prayer) - expected).abs() <= 1.0,
+                "{lat} {prayer:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fribourg_keeps_the_published_copenhagen_summer_schedule() {
+    use jiff::civil::time;
+    let params = Params::new(Method::Fribourg).allow_unverified();
+    let t = times(
+        date(2026, 6, 21),
+        55.6761,
+        12.5683,
+        &tz("Europe/Copenhagen"),
+        &params,
+    );
+    for (prayer, expected) in [
+        (Prayer::Fajr, time(3, 30, 0, 0)),
+        (Prayer::Isha, time(23, 12, 0, 0)),
+        (Prayer::Midnight, time(0, 44, 0, 0)),
+    ] {
         assert_eq!(
-            times(d, 43.0, 11.0, &zone, &params).get(prayer),
-            times(d, 43.0, 11.0, &zone, &middle).get(prayer)
+            t.get(prayer).map(ZonedDateTime::time),
+            Some(expected),
+            "{prayer:?}"
         );
+    }
+}
+
+#[test]
+fn moving_the_next_fajr_can_move_midnight_and_isha_later() {
+    use jiff::civil::time;
+    use rs_salah::{IshaRule, MethodParams};
+    let zone = TimeZone::fixed(jiff::tz::offset(1));
+    let mut params = Params::custom(MethodParams::new(25.0, IshaRule::Angle(25.0)));
+    for (rule, expected) in [
+        (HighLatitudeRule::AutomaticUnblended, time(22, 12, 0, 0)),
+        (HighLatitudeRule::Automatic, time(22, 48, 0, 0)),
+    ] {
+        params.method.high_latitude = rule;
+        let t = times(date(2026, 6, 21), 45.0, 11.0, &zone, &params);
+        assert_eq!(t.get(Prayer::Isha).unwrap().time(), expected);
+        assert_eq!(t.get(Prayer::Isha), t.get(Prayer::Midnight));
     }
 }

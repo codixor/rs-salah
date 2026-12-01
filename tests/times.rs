@@ -57,7 +57,8 @@ proptest! {
         // place it after Midnight (for example, a fixed interval in a short night).
         let high = lat.abs() > 55.0;
         let t = times(d, lat, lon, &zone, &params);
-        if params.method.high_latitude == HighLatitudeRule::Automatic {
+        let automatic = matches!(params.method.high_latitude, HighLatitudeRule::Automatic | HighLatitudeRule::AutomaticUnblended);
+        if automatic {
             if let (Some(isha), Some(midnight)) = (t.get(Prayer::Isha), t.get(Prayer::Midnight)) {
                 prop_assert!(isha <= midnight);
             }
@@ -65,7 +66,7 @@ proptest! {
         let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
         if let Some(v) = all {
             for (i, w) in v.windows(2).enumerate() {
-                if high && ORDER[i] == Prayer::Isha && params.method.high_latitude != HighLatitudeRule::Automatic {
+                if high && ORDER[i] == Prayer::Isha && !automatic {
                     continue;
                 }
                 // With no high-latitude rule (czech, luxembourg, munchen,

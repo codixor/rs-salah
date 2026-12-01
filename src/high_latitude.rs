@@ -65,12 +65,13 @@ fn bound(
         HighLatitudeRule::MiddleOfNight => Some((MIDDLE, rule)),
         HighLatitudeRule::SeventhOfNight => Some((SEVENTH, rule)),
         HighLatitudeRule::TwilightAngle => angle_deg.map(|a| (a / 60.0, rule)),
-        HighLatitudeRule::Automatic => {
+        HighLatitudeRule::Automatic | HighLatitudeRule::AutomaticUnblended => {
             let lat = latitude.abs();
-            Some(if lat <= AUTOMATIC_MIDDLE_TO_DEG {
-                (MIDDLE, HighLatitudeRule::MiddleOfNight)
-            } else if lat >= AUTOMATIC_SEVENTH_FROM_DEG {
+            Some(if lat >= AUTOMATIC_SEVENTH_FROM_DEG {
                 (SEVENTH, HighLatitudeRule::SeventhOfNight)
+            } else if lat <= AUTOMATIC_MIDDLE_TO_DEG || rule == HighLatitudeRule::AutomaticUnblended
+            {
+                (MIDDLE, HighLatitudeRule::MiddleOfNight)
             } else {
                 let along = (lat - AUTOMATIC_MIDDLE_TO_DEG)
                     / (AUTOMATIC_SEVENTH_FROM_DEG - AUTOMATIC_MIDDLE_TO_DEG);
@@ -117,12 +118,12 @@ pub(crate) fn isha(
     limit: Option<f64>,
 ) -> Timed {
     let Ok(night) = night else { return raw };
-    let automatic = rule == HighLatitudeRule::Automatic;
+    let cap_at_midnight = rule.limits_isha_to_midnight();
     let Some((p, rule)) = bound(rule, latitude, angle_deg) else {
         return raw;
     };
     let mut bound = night.first(p);
-    if automatic {
+    if cap_at_midnight {
         if let Some(limit) = limit {
             bound = bound.min(limit);
         }

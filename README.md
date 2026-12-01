@@ -19,7 +19,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
 
 ```toml
 [dependencies]
-rs-salah = "0.1"
+rs-salah = "0.2"
 jiff = "1"
 ```
 
@@ -67,6 +67,10 @@ the night up to 43°, one seventh from 48°, and a fraction that falls linearly
 between the two. It is applied every day, so times change smoothly through
 the year and from one latitude to the next. If the displayed Maghrib is already later than Midnight,
 `Automatic` reports Isha as unavailable with `Reason::MaghribAfterMidnight`.
+
+Fribourg defaults to `HighLatitudeRule::AutomaticUnblended` to preserve its
+local timetable and its high-latitude fallback from 0.1.0. To use the new
+blend with that preset, set `params.method.high_latitude = HighLatitudeRule::Automatic`.
 
 A date skipped entirely by the local time zone yields `Error::SkippedDate`.
 In a date range, iteration continues on the next date. Polar midnight and the

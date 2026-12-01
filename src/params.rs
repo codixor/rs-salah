@@ -124,6 +124,17 @@ pub enum HighLatitudeRule {
     /// report `Adjusted(MiddleOfNight)` up to 43°, `Adjusted(SeventhOfNight)`
     /// from 48° and `Adjusted(Automatic)` in between.
     Automatic,
+    /// The automatic rule from 0.1.0, used by [`Method::Fribourg`]: half
+    /// the night below 48° and one seventh at or above 48° north or south.
+    /// Isha has the same Midnight limit as [`Self::Automatic`]. A corrected
+    /// time reports the fixed rule used at that latitude.
+    AutomaticUnblended,
+}
+
+impl HighLatitudeRule {
+    pub(crate) fn limits_isha_to_midnight(self) -> bool {
+        matches!(self, Self::Automatic | Self::AutomaticUnblended)
+    }
 }
 
 /// What to do when the Sun never rises or never sets on the date.

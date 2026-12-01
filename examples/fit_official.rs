@@ -67,12 +67,13 @@ const ASR: usize = 3;
 const MAGHRIB: usize = 4;
 const ISHA: usize = 5;
 
-const RULES: [HighLatitudeRule; 5] = [
+const RULES: [HighLatitudeRule; 6] = [
     HighLatitudeRule::Automatic,
     HighLatitudeRule::None,
     HighLatitudeRule::MiddleOfNight,
     HighLatitudeRule::SeventhOfNight,
     HighLatitudeRule::TwilightAngle,
+    HighLatitudeRule::AutomaticUnblended,
 ];
 
 struct Day {

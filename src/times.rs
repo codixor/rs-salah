@@ -548,7 +548,7 @@ impl ResolvedDay {
             if let Some(earliest) = earliest {
                 *time = time.max(earliest);
             }
-            if m.high_latitude == HighLatitudeRule::Automatic {
+            if m.high_latitude.limits_isha_to_midnight() {
                 if let Some(latest) = midnight {
                     *isha = if earliest.is_some_and(|start| start > latest) {
                         Err(Reason::MaghribAfterMidnight)
