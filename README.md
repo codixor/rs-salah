@@ -64,7 +64,8 @@ by a high-latitude or polar rule, or is unavailable and why.
 Most methods default to the `Automatic` high-latitude rule: Fajr no earlier
 and Isha no later than the middle of the night below 48° latitude, or than
 one seventh of the night from 48°, applied every day so times change
-smoothly through the year.
+smoothly through the year. If the displayed Maghrib is already later than Midnight,
+`Automatic` reports Isha as unavailable with `Reason::MaghribAfterMidnight`.
 
 A date skipped entirely by the local time zone yields `Error::SkippedDate`.
 In a date range, iteration continues on the next date. Polar midnight and the

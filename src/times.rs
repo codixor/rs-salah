@@ -64,6 +64,8 @@ pub enum Reason {
     SunNeverSets,
     /// The adjusted night end precedes sunset.
     NightEndBeforeSunset,
+    /// Automatic cannot place Isha between the displayed Maghrib and Midnight.
+    MaghribAfterMidnight,
 }
 
 /// Prayer times for one civil date.
@@ -120,16 +122,11 @@ impl PrayerTimes {
             .at_noon(next_noon)?
             .resolve(params.polar, horizon);
         let events = day.resolve(params.polar, horizon).events(&next, params);
-        let adjust = total_adjustments(&params.method.adjustments, &params.extra);
         let mut times: [Option<ZonedDateTime>; PRAYERS] = Default::default();
         let mut status = [TimeStatus::Computed; PRAYERS];
-        let adjusted = keep_order(&events, &adjust);
         for (i, (event, how)) in events.into_iter().enumerate() {
-            let zoned = event.and_then(|_| {
-                adjusted[i]
-                    .and_then(|t| to_zoned(t, params.rounding, tz))
-                    .ok_or(Reason::SunNeverReachesAngle)
-            });
+            let zoned = event
+                .and_then(|t| to_zoned(t, params.rounding, tz).ok_or(Reason::SunNeverReachesAngle));
             match zoned {
                 Ok(z) => {
                     times[i] = Some(z);
@@ -445,7 +442,7 @@ impl SolarDays {
     }
 
     /// Isha after the method's high-latitude rule.
-    fn isha(&self, params: &Params, h: &Horizon, maghrib: Event, limit: Event) -> Timed {
+    fn isha(&self, params: &Params, h: &Horizon, maghrib: Event, limit: Option<f64>) -> Timed {
         let m = &params.method;
         let night = h.coming_night();
         let (raw, angle) = match m.isha {
@@ -500,12 +497,17 @@ impl ResolvedDay {
         ))
     }
 
-    fn events(&self, next: &Self, params: &Params) -> [Timed; PRAYERS] {
+    /// The seven daily events in display order, with minute adjustments.
+    fn prayers(
+        &self,
+        params: &Params,
+        adjust: &[i32; PRAYERS],
+        fajr_middle: Option<f64>,
+        midnight: Option<f64>,
+    ) -> [Timed; 7] {
         let m = &params.method;
         let solar = &self.solar;
         let h = &self.horizon;
-        let adjust = total_adjustments(&m.adjustments, &params.extra);
-        let minutes = |p: Prayer| f64::from(adjust[p as usize]) * 60.0;
         let fajr = self.fajr(params, solar.fajr_raw(params, h));
         let sunrise = self.computed(h.sunrise);
         let sunset = self.computed(h.sunset);
@@ -520,16 +522,58 @@ impl ResolvedDay {
             MaghribRule::Sunset => h.sunset,
         };
 
-        let next_raw = next.solar.fajr_raw(params, &next.horizon);
-        let next_fajr = next.fajr(params, next_raw);
-        let (end_prayer, end) = match m.midnight {
-            MidnightMode::SunsetToFajr => (Prayer::Fajr, next_fajr),
-            MidnightMode::SunsetToSunrise => (Prayer::Sunrise, next.computed(next.horizon.sunrise)),
+        let isha_minutes = adjust[Prayer::Isha as usize];
+        // The solver operates before offsets, in the polar reference day's frame.
+        let limit = fajr_middle.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);
+        let isha = solar.isha(params, h, maghrib, limit);
+        let mut prayers = [
+            fajr,
+            sunrise,
+            (Ok(solar.transit() + self.shift), TimeStatus::Computed),
+            self.computed(asr),
+            sunset,
+            self.computed(maghrib),
+            self.project(isha),
+        ];
+        apply_adjustments(&mut prayers, adjust, midnight);
+
+        // The night portion can end before an angle-based Maghrib. If Maghrib
+        // is unavailable, use the latest preceding prayer (normally sunset).
+        let earliest = prayers[..Prayer::Isha as usize]
+            .iter()
+            .rev()
+            .find_map(|(t, _)| t.ok());
+        let isha = &mut prayers[Prayer::Isha as usize].0;
+        if let Ok(time) = isha {
+            if let Some(earliest) = earliest {
+                *time = time.max(earliest);
+            }
+            if m.high_latitude == HighLatitudeRule::Automatic {
+                if let Some(latest) = midnight {
+                    *isha = if earliest.is_some_and(|start| start > latest) {
+                        Err(Reason::MaghribAfterMidnight)
+                    } else {
+                        Ok(time.min(latest))
+                    };
+                }
+            }
+        }
+        prayers
+    }
+
+    fn events(&self, next: &Self, params: &Params) -> [Timed; PRAYERS] {
+        let m = &params.method;
+        let adjust = total_adjustments(&m.adjustments, &params.extra);
+        // Tomorrow's Midnight cannot affect its morning: sunset is a fixed
+        // boundary, and a day without sunset has no Midnight.
+        let [next_fajr, next_sunrise, ..] = next.prayers(params, &adjust, None, None);
+        let sunset = self.computed(self.horizon.sunset);
+        let end = match m.midnight {
+            MidnightMode::SunsetToFajr => next_fajr,
+            MidnightMode::SunsetToSunrise => next_sunrise,
         };
-        // Both endpoints use their own day's polar substitution and offsets.
-        // All events, including the divisions, are rounded only after calculation.
         let night = sunset.0.and_then(|start| {
-            let end = end.0? + minutes(end_prayer);
+            let end = end.0?;
             if end < start {
                 return Err(Reason::NightEndBeforeSunset);
             }
@@ -545,44 +589,24 @@ impl ResolvedDay {
         // `Automatic` also keeps Isha before the middle of the night to the
         // next Fajr as shown (with its minute adjustment), so the Isha shown
         // never passes Midnight.
-        let fajr_middle = sunset.0.and_then(|s| {
-            next_fajr
-                .0
-                .map(|f| s + (f + minutes(Prayer::Fajr) - s) / 2.0)
-        });
-        let isha_minutes = adjust[Prayer::Isha as usize];
-        // The Isha solver takes its limit in the reference day's frame.
-        let limit = fajr_middle.map(|t| t - self.shift - f64::from(isha_minutes) * 60.0);
-        let isha = not_before_maghrib(
-            solar.isha(params, h, maghrib, limit),
-            maghrib,
-            adjust[Prayer::Maghrib as usize] - isha_minutes,
-        );
-
+        let fajr_middle = sunset
+            .0
+            .ok()
+            .zip(next_fajr.0.ok())
+            .and_then(|(s, f)| (f >= s).then_some(s + (f - s) / 2.0));
+        let [fajr, sunrise, dhuhr, asr, sunset, maghrib, isha] =
+            self.prayers(params, &adjust, fajr_middle, midnight.ok());
         [
             fajr,
             sunrise,
-            (Ok(solar.transit() + self.shift), TimeStatus::Computed),
-            self.computed(asr),
+            dhuhr,
+            asr,
             sunset,
-            self.computed(maghrib),
-            self.project(isha),
+            maghrib,
+            isha,
             (midnight, night_status),
             (last_third, night_status),
         ]
-    }
-}
-
-/// `isha`, moved to Maghrib when a high-latitude rule put it earlier, so the
-/// shown Isha is never before the shown Maghrib. `gap_minutes` is Maghrib's
-/// minute adjustment less Isha's.
-fn not_before_maghrib(isha: Timed, maghrib: Event, gap_minutes: i32) -> Timed {
-    match (isha, maghrib) {
-        ((Ok(t), status @ TimeStatus::Adjusted(_)), Ok(m)) => {
-            let floor = m + f64::from(gap_minutes) * 60.0;
-            (Ok(t.max(floor)), status)
-        }
-        _ => isha,
     }
 }
 
@@ -613,58 +637,42 @@ fn utc_start(date: Date) -> Result<i64, Error> {
         .map_err(|e| Error::TimeZone(e.to_string()))
 }
 
-/// Converts UT seconds to a zoned time: to the nearest second, plus
-/// `adjust_minutes`, then rounded in local wall-clock time. `None` for a
-/// non-finite or unrepresentable time.
-/// The day's times in UT seconds with their minute adjustments, where an
-/// adjustment never carries a prayer past its neighbour in the day's order
-/// (Fajr, sunrise, Dhuhr, Asr, sunset, Maghrib, Isha, Midnight): a negative
-/// adjustment stops one minute after the previous time and a positive one
-/// one minute before the next (at the neighbour for Maghrib and Isha), but
-/// never beyond the unadjusted time. Midnight is measured to the next Fajr
-/// as shown, so Isha also stays before the next day's Fajr.
-fn keep_order(events: &[Timed; PRAYERS], adjust: &[i32; PRAYERS]) -> [Option<f64>; PRAYERS] {
-    const CHAIN: [Prayer; 8] = [
-        Prayer::Fajr,
-        Prayer::Sunrise,
-        Prayer::Dhuhr,
-        Prayer::Asr,
-        Prayer::Sunset,
-        Prayer::Maghrib,
-        Prayer::Isha,
-        Prayer::Midnight,
-    ];
-    let raw: [Option<f64>; PRAYERS] = std::array::from_fn(|i| events[i].0.ok());
-    let shifted: [Option<f64>; PRAYERS] =
-        std::array::from_fn(|i| raw[i].map(|t| t + f64::from(adjust[i]) * 60.0));
-    // Times may be equal across Sunset, Maghrib, Isha and Midnight.
-    let gap = |later: Prayer| match later {
-        Prayer::Maghrib | Prayer::Isha | Prayer::Midnight => 0.0,
-        _ => 60.0,
+/// Apply positive offsets from right to left, then negative offsets from left
+/// to right. Each boundary therefore includes any earlier clipping, and an
+/// adjustment can be shortened to zero without changing its direction.
+fn apply_adjustments(events: &mut [Timed; 7], offsets: &[i32; PRAYERS], midnight: Option<f64>) {
+    // Reserve one minute before daytime events; evening events may coincide.
+    let gap_before = |index| {
+        if index <= Prayer::Sunset as usize {
+            60.0
+        } else {
+            0.0
+        }
     };
-    let mut out = shifted;
-    for (k, &p) in CHAIN.iter().enumerate() {
-        let i = p as usize;
-        let (Some(r), Some(t)) = (raw[i], shifted[i]) else {
-            continue;
-        };
-        if adjust[i] < 0 {
-            let floor = CHAIN[..k].iter().rev().find_map(|&q| shifted[q as usize]);
-            if let Some(f) = floor.map(|f| f + gap(p)) {
-                out[i] = Some(t.max(f.min(r)));
+    let mut ceiling = midnight;
+    for (i, (event, _)) in events.iter_mut().enumerate().rev() {
+        if let Ok(time) = event {
+            if offsets[i] > 0 {
+                let requested = *time + f64::from(offsets[i]) * 60.0;
+                *time = ceiling.map_or(requested, |c| requested.min(c.max(*time)));
             }
-        } else if adjust[i] > 0 {
-            let ceil = CHAIN[k + 1..]
-                .iter()
-                .find_map(|&q| shifted[q as usize].map(|n| (q, n)));
-            if let Some(c) = ceil.map(|(q, n)| n - gap(q)) {
-                out[i] = Some(t.min(c.max(r)));
-            }
+            ceiling = Some(*time - gap_before(i));
         }
     }
-    out
+    let mut previous: Option<f64> = None;
+    for (i, (event, _)) in events.iter_mut().enumerate() {
+        if let Ok(time) = event {
+            if offsets[i] < 0 {
+                let requested = *time + f64::from(offsets[i]) * 60.0;
+                *time =
+                    previous.map_or(requested, |p| requested.max((p + gap_before(i)).min(*time)));
+            }
+            previous = Some(*time);
+        }
+    }
 }
 
+/// Convert UT seconds to a zoned time and round in local wall-clock time.
 fn to_zoned(ut_seconds: f64, rounding: Rounding, tz: &TimeZone) -> Option<ZonedDateTime> {
     if !ut_seconds.is_finite() {
         return None;

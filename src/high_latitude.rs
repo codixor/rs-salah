@@ -98,7 +98,7 @@ pub(crate) fn isha(
     raw: Timed,
     night: Result<Night, Reason>,
     angle_deg: Option<f64>,
-    limit: Event,
+    limit: Option<f64>,
 ) -> Timed {
     let Ok(night) = night else { return raw };
     let automatic = rule == HighLatitudeRule::Automatic;
@@ -108,7 +108,7 @@ pub(crate) fn isha(
     };
     let mut bound = night.first(p);
     if automatic {
-        if let Ok(limit) = limit {
+        if let Some(limit) = limit {
             bound = bound.min(limit);
         }
     }

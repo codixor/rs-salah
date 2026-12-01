@@ -116,7 +116,8 @@ pub enum HighLatitudeRule {
     /// The middle of the night below 48° latitude (north or south) and one
     /// seventh of the night from 48°, applied every day like those rules:
     /// Fajr no earlier and Isha no later than the bound. Isha is also kept
-    /// no later than Midnight. Times move smoothly through the
+    /// no later than Midnight. When Maghrib is later than Midnight, Isha is
+    /// unavailable ([`crate::Reason::MaghribAfterMidnight`]). Times move smoothly through the
     /// year; replaced times report `Adjusted(MiddleOfNight)` or
     /// `Adjusted(SeventhOfNight)`.
     Automatic,

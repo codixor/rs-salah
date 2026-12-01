@@ -53,16 +53,19 @@ proptest! {
         let mut params = Params::new(Method::ALL[method]).allow_unverified();
         params.rounding = Rounding::None;
         if hanafi { params.madhab = Madhab::Hanafi; }
-        // Above 55°, Isha can pass Midnight when the rule cannot bound it
-        // (an Isha interval, or Isha held at a Maghrib angle), so that pair
-        // is only checked up to 55°. Minute adjustments never reorder
-        // prayers (they stop at the neighbouring time).
+        // Automatic bounds Isha at every latitude. Other rules can legitimately
+        // place it after Midnight (for example, a fixed interval in a short night).
         let high = lat.abs() > 55.0;
         let t = times(d, lat, lon, &zone, &params);
+        if params.method.high_latitude == HighLatitudeRule::Automatic {
+            if let (Some(isha), Some(midnight)) = (t.get(Prayer::Isha), t.get(Prayer::Midnight)) {
+                prop_assert!(isha <= midnight);
+            }
+        }
         let all: Option<Vec<i64>> = ORDER.iter().map(|&p| t.get(p).map(secs)).collect();
         if let Some(v) = all {
             for (i, w) in v.windows(2).enumerate() {
-                if high && ORDER[i] == Prayer::Isha {
+                if high && ORDER[i] == Prayer::Isha && params.method.high_latitude != HighLatitudeRule::Automatic {
                     continue;
                 }
                 // With no high-latitude rule (czech, luxembourg, munchen,
@@ -507,4 +510,85 @@ fn parameter_bounds() {
         PrayerTimes::compute(d, &coords, &zone, &params),
         Err(Error::InvalidParams(_))
     ));
+}
+
+#[test]
+fn adjacent_daytime_adjustments_stay_in_order() {
+    let zone = tz("Europe/Oslo");
+    for minutes in [120, -180] {
+        let mut params = Params::new(Method::Mwl);
+        params.extra.dhuhr = minutes;
+        params.extra.asr = minutes;
+        let t = times(date(2026, 1, 15), 67.28, 14.4, &zone, &params);
+        for pair in [Prayer::Sunrise, Prayer::Dhuhr, Prayer::Asr, Prayer::Sunset].windows(2) {
+            assert!(
+                t.get(pair[0]).unwrap() < t.get(pair[1]).unwrap(),
+                "{minutes}: {pair:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn night_divisions_use_next_days_clipped_endpoint() {
+    let zone = tz("Africa/Tunis");
+    let d = date(2026, 3, 1);
+    for (mode, end) in [
+        (MidnightMode::SunsetToFajr, Prayer::Fajr),
+        (MidnightMode::SunsetToSunrise, Prayer::Sunrise),
+    ] {
+        let mut params = Params::new(Method::Mwl);
+        params.rounding = Rounding::None;
+        params.method.midnight = mode;
+        match end {
+            Prayer::Fajr => params.extra.fajr = 180,
+            _ => params.extra.sunrise = -180,
+        }
+        let t = times(d, 36.8, 10.18, &zone, &params);
+        let next = times(d.tomorrow().unwrap(), 36.8, 10.18, &zone, &params);
+        let start = secs(t.get(Prayer::Sunset).unwrap());
+        let duration = secs(next.get(end).unwrap()) - start;
+        for (prayer, delta) in [
+            (Prayer::Midnight, duration / 2),
+            (Prayer::LastThird, duration * 2 / 3),
+        ] {
+            assert!(
+                (secs(t.get(prayer).unwrap()) - start - delta).abs() <= 1,
+                "{mode:?} {prayer:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn automatic_isha_reports_an_empty_window() {
+    let zone = tz("Europe/Oslo");
+    let params = Params::new(Method::Tehran);
+    let t = times(date(2026, 5, 4), 69.3, 16.12, &zone, &params);
+    assert!(t.get(Prayer::Maghrib).unwrap() > t.get(Prayer::Midnight).unwrap());
+    assert!(t.get(Prayer::Isha).is_none());
+    assert_eq!(
+        t.status(Prayer::Isha),
+        TimeStatus::Unavailable(Reason::MaghribAfterMidnight)
+    );
+}
+
+#[test]
+fn polar_night_dhuhr_respects_the_next_available_twilight() {
+    let mut params = Params::new(Method::Tehran);
+    params.extra.dhuhr = 104;
+    params.extra.maghrib = -66;
+    let t = times(date(2026, 1, 23), 74.06, 0.0, &TimeZone::UTC, &params);
+    assert!(t.get(Prayer::Sunset).is_none());
+    assert!(t.get(Prayer::Dhuhr).unwrap() <= t.get(Prayer::Maghrib).unwrap());
+}
+
+#[test]
+fn automatic_isha_stays_after_sunset_when_maghrib_is_missing() {
+    let mut params = Params::new(Method::Tehran);
+    params.extra.fajr = -173;
+    params.extra.isha = 60;
+    let t = times(date(2026, 6, 21), 64.69, 0.0, &TimeZone::UTC, &params);
+    assert!(t.get(Prayer::Maghrib).is_none());
+    assert!(t.get(Prayer::Isha).unwrap() >= t.get(Prayer::Sunset).unwrap());
 }
