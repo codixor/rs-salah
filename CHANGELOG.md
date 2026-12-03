@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add offline Hijri conversion, local sunset rollover and authority-specific Eid lookups. Distinguish announced dates, published calendars and estimates. Load replacement month records without changing prayer method defaults.
+
 ## 0.2.1
 
 - Bundle the `geoip_prayers` example with the crate. It reads the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0 and uses the matched coordinates and IANA time zone to calculate local prayer times.

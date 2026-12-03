@@ -12,6 +12,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
+- Hijri conversion, local sunset rollover and authority-specific Ramadan and Eid dates.
 - One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
   with the committed `Cargo.lock`.
 
@@ -89,6 +90,39 @@ level), each adjustment total within ±180 min, Isha interval at most 300 min
 and Maghrib interval at most 120 min; otherwise `compute` returns an error.
 `MidnightMode::SunsetToFajr` (called "standard" by some libraries) is the
 midpoint from sunset to the next Fajr.
+
+## Hijri dates, Ramadan and Eid
+
+Choose the authority your community follows. A country code from rs-geoip can suggest one, but a time zone alone cannot choose it. Reuse the calendar across lookups. The bundled data is a **partial snapshot**. A later trusted TSV can be loaded without rebuilding the app.
+
+```rust
+use jiff::civil::date;
+use rs_salah::hijri::{Basis, Eid, HijriCalendar};
+
+let uae = HijriCalendar::bundled("AE")?;
+let sg = HijriCalendar::bundled("SG")?;
+let day = date(2026, 3, 20);
+assert_eq!(uae.on(day)?.eid(), Some(Eid::Fitr));
+assert!(sg.on(day)?.is_ramadan());
+
+if let Some(eid) = uae.announced_eid(1447, Eid::Adha)? {
+    assert_eq!(eid.gregorian, date(2026, 5, 27));
+    assert!(matches!(eid.basis, Basis::Announced { .. }));
+}
+// Singapore published its 2027 timetable. A final announcement is separate.
+assert!(matches!(sg.eid(1448, Eid::Fitr)?.basis, Basis::PublishedCalendar { .. }));
+assert!(sg.announced_eid(1448, Eid::Fitr)?.is_none());
+# Ok::<(), rs_salah::hijri::CalendarError>(())
+```
+
+- `on(date)` converts a Gregorian daytime. `gregorian(year, month, day)` converts back. `at(timestamp, &coords, &tz)` advances at local sunset, before civil midnight in most places. A missing polar sunset returns an error.
+- `Basis::Announced` links to the recorded decision. `PublishedCalendar` identifies a timetable. `Estimated` uses the tabular lunar calendar constrained by nearby recorded starts. The estimate does not predict local crescent visibility. Use `announced_eid` for confirmed notifications.
+- Existing prayer methods keep their behavior. If your authority changes Isha on the evening a Hijri month begins, inspect `calendar.evening(date)?` and its evidence before assigning `params.ramadan`. The daytime fasting flag can differ that evening.
+- Use `HijriCalendar::tabular()` for estimates without an authority. Unknown authority IDs return an error. The library never silently substitutes another country's ruling.
+
+Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path to replace the bundle. Applications can pass its contents to `HijriCalendar::from_tsv`. No network requests or background updates run inside the crate.
+
+See the [government and community source directory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md), [machine-readable inventory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.csv) and [month records](https://github.com/codixor/rs-salah/blob/main/data/hijri.tsv).
 
 ## Prayer times from an IP address
 
