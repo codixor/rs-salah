@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Add optional offline country verification with rs-boundaries 0.4.0. Compare prayer coordinates with a provider label through `Coordinates::assess_country`.
+- Upgrade the GeoIP example to rs-geoip 0.6.0. With `--boundaries`, suggest a Hijri authority only when one unambiguous country matches. Explicit authority choices remain available. Prayer calculations and time zones stay unchanged.
+- Keep the 0.3.1 Hijri snapshot and existing Rust 1.85 library features. The optional boundary reader and GeoIP example require Rust 1.100.
+
 ## 0.3.1
 
 - Add 32 month starts, bringing the database to 160 records for 35 authorities. All 22 Arab League members have some coverage. Saudi planning dates retain their calendar evidence label.
