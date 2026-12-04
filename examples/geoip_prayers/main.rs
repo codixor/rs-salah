@@ -242,17 +242,17 @@ fn main() -> Result<()> {
             );
         }
     }
-    let selected = show_hijri
-        .then(|| schedule.calendar(authority.as_deref(), calendar.as_deref()))
-        .transpose()?;
+    // Only the evening adjustment needs a calendar before printing prayers.
+    let mut selected = None;
     if ramadan_isha {
-        let (id, cal) = selected.as_ref().ok_or("missing Hijri calendar")?;
-        let evening = schedule.apply_evening_rule(method, cal)?;
+        let (id, cal) = schedule.calendar(authority.as_deref(), calendar.as_deref())?;
+        let evening = schedule.apply_evening_rule(method, &cal)?;
         println!(
             "Isha uses {id} at sunset. Ramadan interval active = {}",
             evening.is_ramadan()
         );
         calendar::show("Evening basis (corresponding daytime)", evening);
+        selected = Some((id, cal));
     } else if has_ramadan_interval(method) {
         eprintln!(
             "Using the regular Isha interval. Pass --ramadan-isha and choose your Hijri authority for the evening adjustment."
@@ -278,7 +278,11 @@ fn main() -> Result<()> {
             None => println!("{prayer:?} unavailable ({:?})", times.status(prayer)),
         }
     }
-    if let Some((id, cal)) = selected {
+    if show_hijri {
+        let (id, cal) = match selected {
+            Some(selected) => selected,
+            None => schedule.calendar(authority.as_deref(), calendar.as_deref())?,
+        };
         schedule.show_hijri(now, &id, &cal, authority.is_some(), mawlid)?;
     }
     Ok(())
