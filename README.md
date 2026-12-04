@@ -260,7 +260,7 @@ cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 2001:67c:
 
 The installer removes the archive after a successful install. Both example runs
 read the installed `.bin` and print the same six times in `Asia/Dubai`.
-For a flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
+IPv4-mapped IPv6 clients use their IPv4 city record. For a flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
 The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
 See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.6.0/DATA-NOTICE.txt) for attribution.
 
@@ -338,9 +338,23 @@ cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.
 - Any calendar option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
 
 IP locations are approximate. Confirm the authority and location before relying on a sunset boundary.
-A zone override never chooses an authority. The example leaves prayer settings unchanged,
-including any Ramadan-specific Isha adjustment. Where there is no local sunset, the instant
-lookup reports that limitation.
+A zone override never chooses an authority. When sunset falls after midnight, the current
+Hijri date can still correspond to the preceding daytime. Prayer times on a different
+civil day include their date. Where there is no local sunset, the instant lookup reports
+that limitation.
+
+### Ramadan Isha
+
+The `makkah` method uses the regular 90-minute interval by default and prints a reminder.
+Pass `--ramadan-isha` to use the selected calendar at the sunset associated with the
+schedule date. This enables Hijri output and applies 120 minutes on Ramadan evenings,
+including the evening before the first fast. The evening date and its evidence are
+printed so you can distinguish estimates from announcements. An explicit authority
+overrides the country suggestion. Other methods reject this option.
+
+```sh
+cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 makkah --authority SA --ramadan-isha --at 2026-03-01T12:00:00Z
+```
 
 ## Methods
 

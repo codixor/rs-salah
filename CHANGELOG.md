@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Reject out-of-range binary Hijri day offsets without panicking, including records for other authorities.
+- Support IPv4-mapped city clients in the prayer example. Add optional `--ramadan-isha` using the selected evening calendar and show its evidence.
+- Show dates on prayers that cross civil midnight and label the current Hijri date accurately before a late sunset.
+
 ## 0.4.0
 
 - Add optional offline country verification with rs-boundaries 0.4.0. Compare prayer coordinates with a provider label through `Coordinates::assess_country`.
