@@ -124,6 +124,35 @@ Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path
 
 See the [government and community source directory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md), [machine-readable inventory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.csv) and [month records](https://github.com/codixor/rs-salah/blob/main/data/hijri.tsv).
 
+### Crescent visibility and official updates
+
+Use an explicit observation site and criterion for missing months. Both models are available for every suitable evening. The calendar keeps recorded decisions and published timetables ahead of projections.
+
+```rust
+use jiff::{civil::date, tz::TimeZone};
+use rs_salah::{Coordinates, crescent::{self, Criterion, Evening}, hijri::{Eid, HijriCalendar}};
+
+let dubai = Coordinates::new(25.2048, 55.2708)?;
+let zone = TimeZone::get("Asia/Dubai")?;
+if let Evening::VisibleWindow(f) = crescent::forecast(date(2027, 3, 9), &dubai, &zone)? {
+    println!("{:?} q={:.3}, {:?} V={:.3}", f.yallop, f.q, f.odeh, f.v);
+}
+
+// For a refreshed database, start with HijriCalendar::from_tsv("AE", text)?.
+let calendar = HijriCalendar::bundled("AE")?
+    .with_visibility(1448, &dubai, &zone, Criterion::OdehUnaided)?;
+let planning_date = calendar.eid(1448, Eid::Fitr)?;
+let confirmed_only = calendar.announced_eid(1448, Eid::Fitr)?;
+# let _ = (planning_date, confirmed_only);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Compare forecasts in Dubai using `cargo run --example crescent -- 2027-03-09 25.2048 55.2708 Asia/Dubai AE`. Replace `AE` with `-` for projections without authority records, or append a downloaded TSV path after `AE`.
+
+Use `Basis::Predicted` for a visibility estimate. Its `adjusted` flag tells you when nearby starts constrained the forecast to preserve 29 or 30 days. Weather, terrain and the authority's observation policy can change the outcome.
+
+To refresh a calendar, validate a trusted TSV with from_tsv and rebuild the projection. See the [calculation notes and reference checks](https://github.com/codixor/rs-salah/blob/main/docs/crescent.md).
+
 ## Prayer times from an IP address
 
 The [GeoIP example](https://github.com/codixor/rs-salah/tree/v0.2.1/examples/geoip_prayers) uses

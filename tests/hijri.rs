@@ -167,7 +167,9 @@ fn every_bundled_start_round_trips_and_gaps_stay_29_or_30_days() {
         let (kind, source) = match d.basis {
             Basis::Announced { source, .. } => ("decision", source),
             Basis::PublishedCalendar { source, .. } => ("calendar", source),
-            Basis::Estimated => panic!("recorded start classified as an estimate"),
+            Basis::Estimated | Basis::Predicted { .. } => {
+                panic!("recorded start classified as an estimate")
+            }
         };
         assert_eq!((kind, source), (fields[4], fields[5]));
         assert_eq!(c.on(d.gregorian).unwrap(), d);

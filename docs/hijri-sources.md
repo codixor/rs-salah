@@ -32,11 +32,11 @@ The [Sheikh Zayed Grand Mosque Centre calendar](https://hijri.szgmc.gov.ae/en/kn
 - An ISO country code from rs-geoip can suggest an authority. Keep the selection editable, especially near borders, during travel and where communities differ. Never infer Saudi rulings from a missing country. Use separate identifiers for distinct authorities.
 - Treat declarations as trusted inputs. The parser checks format, dates, duplicates and possible month lengths. It cannot verify the publisher, the accuracy of a transcription or the authenticity of downloaded data. A decision can be corrected later.
 
-## Maintaining daily accuracy
+## Maintaining accuracy
 
-The crate reads local data. There is no background fetcher, hosted feed or automatic government integration in this change. The directory includes HTML pages, PDFs, image announcements and official news reports. Links are research references and can change.
+The crate reads local data. Applications can load a replacement TSV after verifying the issuing authority and dates. The [visibility models](crescent.md) fill gaps when the caller supplies an observing site and policy. The directory includes HTML pages, PDFs, image announcements and official news reports. Links are research references and can change.
 
-1. Check for corrections daily. Around day 29, check again after local sunset and after the authority meets. A once-daily morning poll can miss the first evening of Ramadan or Eid. If there is no ruling, keep the estimate visible as pending.
+1. For manual verification, check for corrections when the authority issues a notice. Around day 29, check again after local sunset and after the authority meets. A once-daily morning poll can miss the first evening of Ramadan or Eid. If there is no ruling, keep the estimate visible as pending.
 2. Prefer a dated ruling by the authority. A state news agency is useful when it explicitly relays that ruling. Distinguish invitations to observe, astronomy forecasts, greetings, public leave and final decisions. Some authorities determine dates by calculation. A final declaration qualifies regardless of the method used.
 3. Record the first **Gregorian daytime** in the authority's jurisdiction. Resolve relative wording against the local publication date. A confirmed Eid al-Adha date implies day one nine civil days earlier. Read scanned bulletins directly. Keep a dated copy or content hash and review history upstream.
 4. Add a tab-separated row with authority ID, AH year, month, first Gregorian daytime, kind (`calendar` or `decision`) and HTTPS evidence URL. Replace a superseded row for the same key. If authorities disagree, keep separate IDs. Never average them. Recheck adjacent planned months if a correction makes an interval impossible.

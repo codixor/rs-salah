@@ -4,7 +4,10 @@
 //! preceding local sunset. Select an authority explicitly. A time zone alone
 //! cannot identify whose announcement a community follows.
 
-use crate::{Coordinates, Error};
+use crate::{
+    Coordinates, Error,
+    crescent::{Criterion, Evening, forecast},
+};
 use jiff::{
     Span, Timestamp,
     civil::{Date, date},
@@ -93,6 +96,13 @@ pub enum Eid {
 pub enum Basis<'a> {
     /// Civil estimate constrained by any nearby known month starts.
     Estimated,
+    /// A local visibility forecast, never a declaration.
+    Predicted {
+        /// Selected visibility threshold.
+        criterion: Criterion,
+        /// A neighbouring boundary forced a different day to keep months 29 or 30 days long.
+        adjusted: bool,
+    },
     /// At least one required boundary comes from a published timetable.
     PublishedCalendar {
         /// Authority identifier in the selected data.
@@ -145,10 +155,86 @@ impl HijriDate<'_> {
 }
 
 #[derive(Clone, Debug)]
+enum Origin {
+    Publication {
+        decision: bool,
+        source: String,
+    },
+    Prediction {
+        criterion: Criterion,
+        adjusted: bool,
+    },
+}
+
+#[derive(Clone, Debug)]
 struct Start {
-    decision: bool,
     day: i64,
-    source: String,
+    origin: Origin,
+}
+
+impl Start {
+    fn basis<'a>(&'a self, authority: &'a str, next: Option<&'a Start>) -> Basis<'a> {
+        use Origin::*;
+        match (&self.origin, next.map(|s| &s.origin)) {
+            (
+                Prediction {
+                    criterion,
+                    adjusted,
+                },
+                other,
+            ) => Basis::Predicted {
+                criterion: *criterion,
+                adjusted: *adjusted || matches!(other, Some(Prediction { adjusted: true, .. })),
+            },
+            (
+                _,
+                Some(Prediction {
+                    criterion,
+                    adjusted,
+                }),
+            ) => Basis::Predicted {
+                criterion: *criterion,
+                adjusted: *adjusted,
+            },
+            (
+                Publication {
+                    decision: true,
+                    source,
+                },
+                None,
+            ) => Basis::Announced {
+                authority,
+                source,
+                next_source: None,
+            },
+            (
+                Publication {
+                    decision: true,
+                    source,
+                },
+                Some(Publication {
+                    decision: true,
+                    source: next,
+                }),
+            ) => Basis::Announced {
+                authority,
+                source,
+                next_source: Some(next),
+            },
+            (Publication { source, .. }, None) => Basis::PublishedCalendar {
+                authority,
+                source,
+                next_source: None,
+            },
+            (Publication { source, .. }, Some(Publication { source: next, .. })) => {
+                Basis::PublishedCalendar {
+                    authority,
+                    source,
+                    next_source: Some(next),
+                }
+            }
+        }
+    }
 }
 
 /// One authority at a time, with a deterministic offline civil estimate for gaps.
@@ -223,9 +309,11 @@ impl HijriCalendar {
             starts.insert(
                 i,
                 Start {
-                    decision,
                     day,
-                    source: source.into(),
+                    origin: Origin::Publication {
+                        decision,
+                        source: source.into(),
+                    },
                 },
             );
         }
@@ -234,6 +322,58 @@ impl HijriCalendar {
             .remove(&authority)
             .ok_or(CalendarError::UnknownAuthority)?;
         Ok(Self { authority, starts })
+    }
+
+    /// Project missing months of one AH year at an explicit observing site.
+    ///
+    /// Returns a fresh calendar. Any earlier projection is discarded, so sites
+    /// and policies cannot accidentally mix. Includes the adjacent boundaries.
+    /// Recorded decisions and timetables are fixed. Look for the first qualifying
+    /// evening near each civil start, then enforce 29/30-day months. Without a
+    /// usable observation window the ordinary estimated fallback remains.
+    pub fn with_visibility(
+        &self,
+        year: i16,
+        site: &Coordinates,
+        tz: &TimeZone,
+        criterion: Criterion,
+    ) -> Result<Self, CalendarError> {
+        let first = index(year, 1)?;
+        let mut out = self.clone();
+        out.starts
+            .retain(|_, s| matches!(s.origin, Origin::Publication { .. }));
+        for i in first.saturating_sub(1).max(0)..=(first + 12).min(END - 1) {
+            if out.starts.contains_key(&i) {
+                continue;
+            }
+            for delta in -4..=3 {
+                let evening = epoch()
+                    .checked_add(Span::new().days(civil(i) + delta))
+                    .map_err(|_| CalendarError::InvalidDate)?;
+                match forecast(evening, site, tz) {
+                    Ok(Evening::VisibleWindow(f)) if f.meets(criterion) => {
+                        let proposed = offset(evening) + 1;
+                        let (lo, hi) = bounds(&out.starts, i);
+                        let day = proposed.clamp(lo, hi);
+                        out.starts.insert(
+                            i,
+                            Start {
+                                day,
+                                origin: Origin::Prediction {
+                                    criterion,
+                                    adjusted: day != proposed,
+                                },
+                            },
+                        );
+                        break;
+                    }
+                    Err(CalendarError::NoSunset) => break,
+                    Err(e) => return Err(e),
+                    _ => {}
+                }
+            }
+        }
+        Ok(out)
     }
 
     fn start(&self, i: i64) -> i64 {
@@ -247,24 +387,7 @@ impl HijriCalendar {
     fn resolve(&self, i: i64, day: u8, gregorian: Date) -> HijriDate<'_> {
         let next = self.starts.get(&(i + 1)).filter(|_| day == 30);
         let basis = match self.starts.get(&i) {
-            Some(s) if day < 30 || next.is_some() => {
-                let authority = &self.authority;
-                let source = &s.source;
-                let next_source = next.map(|n| n.source.as_str());
-                if s.decision && next.is_none_or(|n| n.decision) {
-                    Basis::Announced {
-                        authority,
-                        source,
-                        next_source,
-                    }
-                } else {
-                    Basis::PublishedCalendar {
-                        authority,
-                        source,
-                        next_source,
-                    }
-                }
-            }
+            Some(s) if day < 30 || next.is_some() => s.basis(&self.authority, next),
             _ => Basis::Estimated,
         };
         HijriDate {

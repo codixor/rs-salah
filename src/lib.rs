@@ -4,6 +4,7 @@
 
 mod astro;
 mod coords;
+pub mod crescent;
 mod error;
 mod high_latitude;
 pub mod hijri;

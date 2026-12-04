@@ -35,23 +35,7 @@ pub(crate) fn sun_position(jd: f64) -> SunPosition {
         + 0.000_289 * (3.0 * m).sin();
     let true_longitude = l0 + c;
 
-    // Chapter 22, low-accuracy nutation in longitude and obliquity.
-    let omega = (125.04452 - 1_934.136_261 * t).to_radians();
-    let l_sun = (280.4665 + 36000.7698 * t).to_radians();
-    let l_moon = (218.3165 + 481267.8813 * t).to_radians();
-    let nutation_longitude =
-        (-17.20 * omega.sin() - 1.32 * (2.0 * l_sun).sin() - 0.23 * (2.0 * l_moon).sin()
-            + 0.21 * (2.0 * omega).sin())
-            * ARCSEC;
-    let nutation_obliquity =
-        (9.20 * omega.cos() + 0.57 * (2.0 * l_sun).cos() + 0.10 * (2.0 * l_moon).cos()
-            - 0.09 * (2.0 * omega).cos())
-            * ARCSEC;
-
-    // Mean obliquity, eq. 22.2, then the true obliquity.
-    let mean_obliquity =
-        23.0 + 26.0 / 60.0 + (21.448 - 46.8150 * t - 0.000_59 * t2 + 0.001_813 * t2 * t) * ARCSEC;
-    let obliquity = (mean_obliquity + nutation_obliquity).to_radians();
+    let (nutation_longitude, obliquity) = orientation(t);
 
     // Apparent longitude: aberration (-20.4898"/R, R ≈ 1 AU) plus nutation.
     let lambda = (true_longitude - 0.005_69 + nutation_longitude).to_radians();
@@ -71,4 +55,28 @@ pub(crate) fn sun_position(jd: f64) -> SunPosition {
         right_ascension_deg: right_ascension.to_degrees().rem_euclid(360.0),
         apparent_sidereal_deg: apparent_sidereal.rem_euclid(360.0),
     }
+}
+
+// Nutation in longitude (degrees) and true obliquity (radians).
+pub(crate) fn orientation(t: f64) -> (f64, f64) {
+    let t2 = t * t;
+    // Chapter 22, low-accuracy nutation in longitude and obliquity.
+    let omega = (125.04452 - 1_934.136_261 * t).to_radians();
+    let l_sun = (280.4665 + 36000.7698 * t).to_radians();
+    let l_moon = (218.3165 + 481267.8813 * t).to_radians();
+    let nutation_longitude =
+        (-17.20 * omega.sin() - 1.32 * (2.0 * l_sun).sin() - 0.23 * (2.0 * l_moon).sin()
+            + 0.21 * (2.0 * omega).sin())
+            * ARCSEC;
+    let nutation_obliquity =
+        (9.20 * omega.cos() + 0.57 * (2.0 * l_sun).cos() + 0.10 * (2.0 * l_moon).cos()
+            - 0.09 * (2.0 * omega).cos())
+            * ARCSEC;
+
+    // Mean obliquity, eq. 22.2, then the true obliquity.
+    let mean_obliquity =
+        23.0 + 26.0 / 60.0 + (21.448 - 46.8150 * t - 0.000_59 * t2 + 0.001_813 * t2 * t) * ARCSEC;
+    let obliquity = (mean_obliquity + nutation_obliquity).to_radians();
+
+    (nutation_longitude, obliquity)
 }

@@ -7,6 +7,10 @@ fn show(label: &str, d: HijriDate<'_>) {
         d.gregorian, d.year, d.month, d.day
     );
     match d.basis {
+        Basis::Predicted {
+            criterion,
+            adjusted,
+        } => println!("  Predicted by {criterion:?}, adjusted {adjusted}"),
         Basis::Estimated => println!("  Estimated. Await the local decision."),
         Basis::PublishedCalendar {
             authority,

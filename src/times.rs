@@ -610,6 +610,22 @@ impl ResolvedDay {
     }
 }
 
+fn local_horizon(d: Date, coords: &Coordinates, tz: &TimeZone) -> Result<Horizon, Error> {
+    if !(FIRST_DATE..=LAST_DATE).contains(&d) {
+        return Err(Error::UnsupportedDate);
+    }
+    let day =
+        SolarDays::at(d, coords.latitude(), coords.longitude())?.at_noon(local_noon(d, tz)?)?;
+    Ok(day.horizon_events(standard_horizon_deg(coords.elevation_m(), true)))
+}
+pub(crate) fn local_sunset(
+    d: Date,
+    coords: &Coordinates,
+    tz: &TimeZone,
+) -> Result<Option<f64>, Error> {
+    Ok(local_horizon(d, coords, tz)?.sunset.ok())
+}
+
 // The previous solar day's sunset can fall after local midnight. In that
 // interval the preceding daytime label is still in force. Use raw sunsets
 // without prayer offsets, minute rounding or polar substitutions.
@@ -619,12 +635,7 @@ pub(crate) fn hijri_daytime(
     tz: &TimeZone,
 ) -> Result<Option<Date>, Error> {
     let d = tz.to_datetime(at).date();
-    if !(FIRST_DATE..=LAST_DATE).contains(&d) {
-        return Err(Error::UnsupportedDate);
-    }
-    let day =
-        SolarDays::at(d, coords.latitude(), coords.longitude())?.at_noon(local_noon(d, tz)?)?;
-    let horizon = day.horizon_events(standard_horizon_deg(coords.elevation_m(), true));
+    let horizon = local_horizon(d, coords, tz)?;
     let Ok(sunset) = horizon.sunset else {
         return Ok(None);
     };

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Update the library and GeoIP example lockfiles to pin-project-lite 0.2.19 after the 0.2.18 yank.
+- Add Yallop and Odeh evening forecasts and optional site-specific Hijri month projections. Official records take precedence.
+
 - Add offline Hijri conversion, local sunset rollover and authority-specific Eid lookups. Distinguish announced dates, published calendars and estimates. Load replacement month records without changing prayer method defaults.
 
 ## 0.2.1
