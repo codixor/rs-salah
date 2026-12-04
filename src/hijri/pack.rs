@@ -102,7 +102,7 @@ pub(super) fn decode(mut bytes: &[u8]) -> Result<Records, CalendarError> {
         let day = i64::from(i32::from_le_bytes(take(&mut src)?));
         // Match the Gregorian date range enforced by the TSV parser.
         super::epoch()
-            .checked_add(jiff::Span::new().days(day))
+            .checked_add(jiff::Span::new().try_days(day).map_err(|_| InvalidPack)?)
             .map_err(|_| InvalidPack)?;
         let decision = match take(&mut src)? {
             [0] => false,

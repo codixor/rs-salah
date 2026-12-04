@@ -75,6 +75,44 @@ fn rejects_truncation_excess_unknown_version_and_corruption() {
     assert!(HijriCalendar::from_pack("ae", &bin).is_err());
 }
 
+// One literal-only LZ4 sequence, independent of the production encoder.
+fn frame(raw: &[u8]) -> Vec<u8> {
+    let mut bin = b"RSHJ\0\x01\0\0".to_vec();
+    bin.extend((raw.len() as u32).to_le_bytes());
+    bin.extend((raw.len() as u32 + 2).to_le_bytes());
+    bin.extend(crc32fast::hash(raw).to_le_bytes());
+    bin.extend([0xf0, (raw.len() - 15) as u8]);
+    bin.extend(raw);
+    bin
+}
+fn bad_day(day: i32) -> Vec<u8> {
+    let raw = b"\x02\0AE\0\0\0\0\0\0\0\0\x01\x09\0https://a";
+    let mut other = raw.to_vec();
+    other[2..4].copy_from_slice(b"XX");
+    other[8..12].copy_from_slice(&day.to_le_bytes());
+    frame(&[raw.as_slice(), &other].concat())
+}
+
+#[test]
+fn rejects_extreme_days_even_in_unselected_records() {
+    for day in [
+        i32::MIN,
+        -7_304_485,
+        -7_304_484,
+        7_304_484,
+        7_304_485,
+        i32::MAX,
+    ] {
+        let bytes = bad_day(day);
+        for result in [
+            HijriCalendar::from_pack("AE", &bytes),
+            HijriCalendar::from_snapshot("AE", &bytes),
+        ] {
+            assert!(matches!(result, Err(CalendarError::InvalidPack)));
+        }
+    }
+}
+
 #[cfg(feature = "hijri-install")]
 mod install {
     use super::*;
@@ -106,6 +144,7 @@ mod install {
         fs::write(&target, b"old").unwrap();
         let good = pack::compress_download(&pack::encode(ROW).unwrap()).unwrap();
         for bad in [
+            zstd::encode_all(bad_day(i32::MAX).as_slice(), 1).unwrap(),
             good[..good.len() - 1].to_vec(),
             [good.clone(), good].concat(),
             zstd::encode_all(&b"bad pack"[..], 1).unwrap(),
@@ -121,16 +160,6 @@ mod install {
 
 #[test]
 fn independent_v1_record_and_invalid_unselected_authority() {
-    // One literal-only LZ4 sequence, independent of the production encoder.
-    fn frame(raw: &[u8]) -> Vec<u8> {
-        let mut bin = b"RSHJ\0\x01\0\0".to_vec();
-        bin.extend((raw.len() as u32).to_le_bytes());
-        bin.extend((raw.len() as u32 + 2).to_le_bytes());
-        bin.extend(crc32fast::hash(raw).to_le_bytes());
-        bin.extend([0xf0, (raw.len() - 15) as u8]);
-        bin.extend(raw);
-        bin
-    }
     // AH 1 month 1, day offset zero, final ruling.
     let raw = b"\x02\0AE\0\0\0\0\0\0\0\0\x01\x09\0https://a";
     let cal = HijriCalendar::from_pack("ae", &frame(raw)).unwrap();

@@ -402,3 +402,64 @@ fn verification_never_guesses_an_authority_on_ambiguous_or_missing_evidence() ->
     }
     Ok(())
 }
+
+#[test]
+fn mapped_clients_keep_the_same_clock_and_country() -> Result<()> {
+    let resolver = fixture(true)?;
+    let v4 = lookup(&resolver, "192.0.2.1".parse()?)?.ok_or("missing city")?;
+    assert_eq!(lookup(&resolver, "::ffff:192.0.2.1".parse()?)?, Some(v4));
+    Ok(())
+}
+
+#[test]
+fn ramadan_isha_follows_the_selected_evening_and_both_transitions() -> Result<()> {
+    let mut fix = lookup(&fixture(true)?, "192.0.2.1".parse()?)?.ok_or("missing city")?;
+    fix.fix.point.latitude = 21.4225;
+    fix.fix.point.longitude = 39.8262;
+    fix.fix.country_code = Some("SA".into());
+    fix.time_zone = Some("Asia/Riyadh".into());
+    for (instant, authority, active) in [
+        ("2026-02-16T12:00:00Z", None, false),
+        ("2026-02-17T12:00:00Z", None, true),
+        ("2026-02-17T12:00:00Z", Some("BD"), false),
+        ("2026-03-01T12:00:00Z", None, true),
+        ("2026-03-18T12:00:00Z", None, true),
+        ("2026-03-19T12:00:00Z", None, false),
+    ] {
+        let method = Method::UmmAlQura;
+        let mut s = schedule(Some(fix.clone()), None, false, method, instant.parse()?)?;
+        let before = s.times.get(Prayer::Isha).ok_or("missing Isha")?.timestamp();
+        let (_, cal) = s.calendar(authority, None)?;
+        let evening = s.apply_evening_rule(method, &cal)?;
+        assert_eq!(evening.is_ramadan(), active, "{instant} {authority:?}");
+        let after = s.times.get(Prayer::Isha).ok_or("missing Isha")?.timestamp();
+        assert_eq!(
+            after.as_second() - before.as_second(),
+            if active { 1800 } else { 0 }
+        );
+        if instant.starts_with("2026-03-01") {
+            assert_eq!(after, "2026-03-01T20:26:00+03:00".parse::<Timestamp>()?);
+        }
+        assert!(s.apply_evening_rule(Method::Mwl, &cal).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn late_sunset_retains_the_prior_day_and_labels_next_day_prayers() -> Result<()> {
+    let coords = Coordinates::new(65.1, -24.)?;
+    let tz = named_zone("Atlantic/Reykjavik")?;
+    let day = date(2026, 6, 22);
+    let times = PrayerTimes::compute(day, &coords, &tz, &Params::new(Method::Mwl))?;
+    let cal = HijriCalendar::tabular();
+    let before = cal.at("2026-06-22T00:00:01Z".parse()?, &coords, &tz)?;
+    let after = cal.at("2026-06-22T01:30:00Z".parse()?, &coords, &tz)?;
+    assert_eq!(before.gregorian, day.yesterday()?);
+    assert_eq!(after.gregorian, day);
+    for prayer in [Prayer::Maghrib, Prayer::Isha] {
+        let clock = prayer_clock(day, times.get(prayer).ok_or("missing late prayer")?);
+        assert!(clock.starts_with("2026-06-23 "), "{clock}");
+    }
+    assert!(!prayer_clock(day, times.get(Prayer::Dhuhr).ok_or("missing Dhuhr")?).contains("2026-"));
+    Ok(())
+}
