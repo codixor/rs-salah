@@ -59,7 +59,11 @@ fn fixture(with_zones: bool) -> Result<GeoIpResolver> {
 #[test]
 fn dubai_schedule_uses_tomorrow_at_utc_evening() -> Result<()> {
     let fix = fixture(true)?.lookup_ip_with_zone([192, 0, 2, 1].into())?;
-    let (zone, prayers) = schedule(
+    let Schedule {
+        zone,
+        times: prayers,
+        ..
+    } = schedule(
         fix,
         None,
         false,
@@ -77,8 +81,16 @@ fn ipv4_and_ipv6_for_the_same_city_produce_the_same_prayers() -> Result<()> {
     let now = "2026-12-01T21:00:00Z".parse()?;
     let v4 = resolver.lookup_ip_with_zone("192.0.2.1".parse()?)?;
     let v6 = resolver.lookup_ip_with_zone("2001:db8::42".parse()?)?;
-    let (zone4, times4) = schedule(v4, None, false, Method::Mwl, now)?;
-    let (zone6, times6) = schedule(v6, None, false, Method::Mwl, now)?;
+    let Schedule {
+        zone: zone4,
+        times: times4,
+        ..
+    } = schedule(v4, None, false, Method::Mwl, now)?;
+    let Schedule {
+        zone: zone6,
+        times: times6,
+        ..
+    } = schedule(v6, None, false, Method::Mwl, now)?;
     assert_eq!(zone4.iana_name(), Some("Asia/Dubai"));
     assert_eq!(zone4.iana_name(), zone6.iana_name());
     assert_eq!(times4, times6);
@@ -94,7 +106,8 @@ fn new_york_prayers_follow_both_dst_changes() -> Result<()> {
         ("2026-10-31T16:00:00Z", "-04:00"),
         ("2026-11-01T16:00:00Z", "-05:00"),
     ] {
-        let (_, prayers) = schedule(fix.clone(), None, false, Method::Mwl, instant.parse()?)?;
+        let Schedule { times: prayers, .. } =
+            schedule(fix.clone(), None, false, Method::Mwl, instant.parse()?)?;
         let dhuhr = prayers.get(Prayer::Dhuhr).ok_or("expected Dhuhr")?;
         assert_eq!(dhuhr.strftime("%:z").to_string(), offset);
     }
@@ -110,7 +123,11 @@ fn same_country_can_have_two_prayer_dates_at_one_instant() -> Result<()> {
         (3, "America/Los_Angeles", date(2026, 7, 1)),
     ] {
         let fix = resolver.lookup_ip_with_zone([192, 0, 2, octet].into())?;
-        let (resolved, prayers) = schedule(fix, None, false, Method::Mwl, now)?;
+        let Schedule {
+            zone: resolved,
+            times: prayers,
+            ..
+        } = schedule(fix, None, false, Method::Mwl, now)?;
         assert_eq!(resolved.iana_name(), Some(zone));
         assert_eq!(prayers.date(), local_date);
     }
@@ -157,7 +174,7 @@ fn legacy_pack_needs_zone_and_ipv6_needs_coordinates() -> Result<()> {
     );
     assert_eq!(
         schedule(fix, Some("Asia/Dubai"), false, Method::Mwl, now)?
-            .1
+            .times
             .date(),
         date(2026, 12, 2)
     );
@@ -166,5 +183,94 @@ fn legacy_pack_needs_zone_and_ipv6_needs_coordinates() -> Result<()> {
         schedule(missing, Some("Asia/Dubai"), false, Method::Mwl, now)
             .is_err_and(|err| err.to_string().contains("coordinates"))
     );
+    Ok(())
+}
+
+#[test]
+fn dubai_both_address_families_roll_into_eid_at_local_sunset() -> Result<()> {
+    let resolver = fixture(true)?;
+    let morning = "2026-03-19T08:00:00Z".parse()?;
+    let evening = "2026-03-19T16:00:00Z".parse()?;
+    for ip in ["192.0.2.1", "2001:db8::42"] {
+        let s = schedule(
+            resolver.lookup_ip_with_zone(ip.parse()?)?,
+            None,
+            false,
+            Method::Mwl,
+            evening,
+        )?;
+        let (id, cal) = s.calendar(None, None)?;
+        assert_eq!(id, "AE");
+        let day = cal.at(morning, &s.coords, &s.zone)?;
+        assert_eq!(day, cal.on(s.times.date())?);
+        assert!(day.is_ramadan());
+        let night = cal.at(evening, &s.coords, &s.zone)?;
+        assert_eq!(night.eid(), Some(Eid::Fitr));
+        assert_eq!(night.gregorian, date(2026, 3, 20));
+        assert_eq!(cal.announced_eid(1447, Eid::Fitr)?, Some(night));
+    }
+    Ok(())
+}
+
+#[test]
+fn authority_override_is_independent_of_location_and_zone() -> Result<()> {
+    let fix = fixture(true)?.lookup_ip_with_zone("192.0.2.1".parse()?)?;
+    let now = "2026-03-19T16:00:00Z".parse()?;
+    let s = schedule(fix, Some("Asia/Dubai"), false, Method::Mwl, now)?;
+    let (id, cal) = s.calendar(Some("sg"), None)?;
+    assert_eq!(id, "SG");
+    assert!(cal.at(now, &s.coords, &s.zone)?.is_ramadan());
+    assert_eq!(cal.eid(1447, Eid::Fitr)?.gregorian, date(2026, 3, 21));
+    assert_eq!(s.zone.iana_name(), Some("Asia/Dubai"));
+    Ok(())
+}
+
+#[test]
+fn no_implicit_country_or_tabular_fallback() -> Result<()> {
+    let fix = fixture(true)?.lookup_ip_with_zone("192.0.2.2".parse()?)?;
+    let mut s = schedule(
+        fix,
+        Some("Asia/Dubai"),
+        false,
+        Method::Mwl,
+        "2026-03-19T16:00:00Z".parse()?,
+    )?;
+    for country in [Some("ZZ"), Some("tabular"), Some("US-CHC"), None] {
+        s.country = country.map(str::to_owned);
+        assert!(s.calendar(None, None).is_err());
+        assert!(s.calendar(Some("AE"), None).is_ok());
+    }
+    let (_, cal) = s.calendar(Some("tabular"), None)?;
+    assert!(cal.announced_eid(1447, Eid::Fitr)?.is_none());
+    assert!(s.calendar(Some("tabular"), Some("ignored.tsv")).is_err());
+    assert!(
+        s.calendar(Some("AE"), Some("nonexistent-calendar.tsv"))
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn supplied_snapshot_replaces_bundled_country_decision() -> Result<()> {
+    use std::io::Write;
+    let fix = fixture(true)?.lookup_ip_with_zone("192.0.2.1".parse()?)?;
+    let s = schedule(
+        fix,
+        None,
+        false,
+        Method::Mwl,
+        "2026-03-19T16:00:00Z".parse()?,
+    )?;
+    let path = std::env::temp_dir().join(format!("rs-salah-calendar-{}.tsv", std::process::id()));
+    let mut file = std::fs::File::create_new(&path)?;
+    writeln!(
+        file,
+        "AE\t1447\t10\t2026-03-21\tdecision\thttps://example.org/fixture"
+    )?;
+    drop(file);
+    let result = s.calendar(None, Some(path.to_str().ok_or("non-UTF8 temp path")?));
+    std::fs::remove_file(&path)?;
+    let (_, cal) = result?;
+    assert_eq!(cal.eid(1447, Eid::Fitr)?.gregorian, date(2026, 3, 21));
     Ok(())
 }

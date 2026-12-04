@@ -155,7 +155,7 @@ To refresh a calendar, validate a trusted TSV with from_tsv and rebuild the proj
 
 ## Prayer times from an IP address
 
-The [GeoIP example](https://github.com/codixor/rs-salah/tree/v0.2.1/examples/geoip_prayers) uses
+The `geoip_prayers` example uses
 the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0. It passes the
 approximate coordinates and IANA time zone from the pack to `PrayerTimes::compute`
 and calculates the date in that zone.
@@ -184,6 +184,31 @@ without a recognized zone, provide `--zone`. Add `--local` only when the device
 is in the correct time zone for this location. Country-only or unmatched IP
 results need coordinates from another source. Choose the prayer method separately.
 For example, `AE` alone cannot choose between `dubai` and `emirates`.
+
+### Show Hijri dates with local prayers
+
+Add `--hijri` to suggest the exact two-letter country authority from the IP lookup.
+The example uses the same coordinates and IANA zone for local sunset. It shows
+the daytime Hijri date, whether that daytime is in Ramadan, and both Eid dates
+with their evidence. After sunset it also shows the new Hijri date and the
+Gregorian daytime that follows. Estimates and published timetables can change.
+
+For example, at 20:00 in Dubai on 19 March 2026, the daytime was 30 Ramadan.
+The UAE had already entered 1 Shawwal at sunset. Eid prayers were the next morning.
+
+```sh
+cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl --hijri --at 2026-03-19T20:00:00+04:00
+```
+
+- Omit `--at` to use the current instant.
+- Use `--authority SG` to follow Singapore's decisions while keeping the same location and prayer method.
+- Use `--calendar trusted-months.tsv` to replace the bundled data with a verified local snapshot. There is no automatic download.
+- Either option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
+
+IP locations are approximate. Confirm the authority and location before relying on a sunset boundary.
+A zone override never chooses an authority. The example leaves prayer settings unchanged,
+including any Ramadan-specific Isha adjustment. Where there is no local sunset, the instant
+lookup reports that limitation.
 
 ## Methods
 
