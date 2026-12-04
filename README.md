@@ -20,7 +20,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
 
 ```toml
 [dependencies]
-rs-salah = "0.2"
+rs-salah = "0.3"
 jiff = "1"
 ```
 
@@ -126,6 +126,7 @@ See the [government and community source directory](https://github.com/codixor/r
 
 ### Offline Hijri database
 
+Download [the 0.3.0 database and checksums](https://github.com/codixor/rs-salah/releases/tag/v0.3.0).
 The reviewed TSV remains the editable source. CI and version tags build a
 `hijri-calendar` workflow artifact containing `hijri.bin`, `hijri.bin.zst` and
 `SHA256SUMS`. The same builder accepts a trusted replacement TSV. Use a fresh

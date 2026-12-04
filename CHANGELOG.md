@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Add optional LZ4 Hijri databases, verified Zstandard installation and snapshot support in the calendar, crescent and GeoIP examples.
 
