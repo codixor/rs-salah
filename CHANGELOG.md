@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
-- Expand month records across the Arab League, including Saudi planning dates. List scoped authority choices from the active TSV or binary snapshot when GeoIP has no exact match.
+- Add 32 month starts, bringing the database to 160 records for 35 authorities. All 22 Arab League members have some coverage. Saudi planning dates retain their calendar evidence label.
+- Add `HijriCalendar::authorities_for_country` to list authorities from the active TSV or binary snapshot. The GeoIP example shows the available choices when there is no exact match.
 
 ## 0.3.0
 
