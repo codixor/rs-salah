@@ -184,11 +184,6 @@ fn prayer_clock(date: jiff::civil::Date, time: &jiff::ZonedDateTime) -> String {
     }
 }
 
-fn lookup(resolver: &GeoIpResolver, ip: IpAddr) -> Result<Option<GeoFixWithZone>> {
-    // Also support mapped clients with the minimum city reader (0.6.0).
-    Ok(resolver.lookup_ip_with_zone(ip.to_canonical())?)
-}
-
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
     let pack = args.next().ok_or(USAGE)?;
@@ -227,7 +222,7 @@ fn main() -> Result<()> {
     } else {
         GeoIpResolver::from_paged_packed_file(pack)?
     };
-    let location = lookup(&resolver, ip)?;
+    let location = resolver.lookup_ip_with_zone(ip)?;
     let now = at.unwrap_or_else(Timestamp::now);
     let mut schedule = schedule(location, explicit.as_deref(), local, method, now)?;
     if let Some(path) = boundaries {

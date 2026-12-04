@@ -406,14 +406,21 @@ fn verification_never_guesses_an_authority_on_ambiguous_or_missing_evidence() ->
 #[test]
 fn mapped_clients_keep_the_same_clock_and_country() -> Result<()> {
     let resolver = fixture(true)?;
-    let v4 = lookup(&resolver, "192.0.2.1".parse()?)?.ok_or("missing city")?;
-    assert_eq!(lookup(&resolver, "::ffff:192.0.2.1".parse()?)?, Some(v4));
+    let v4 = resolver
+        .lookup_ip_with_zone("192.0.2.1".parse()?)?
+        .ok_or("missing city")?;
+    assert_eq!(
+        resolver.lookup_ip_with_zone("::ffff:192.0.2.1".parse()?)?,
+        Some(v4)
+    );
     Ok(())
 }
 
 #[test]
 fn ramadan_isha_follows_the_selected_evening_and_both_transitions() -> Result<()> {
-    let mut fix = lookup(&fixture(true)?, "192.0.2.1".parse()?)?.ok_or("missing city")?;
+    let mut fix = fixture(true)?
+        .lookup_ip_with_zone("192.0.2.1".parse()?)?
+        .ok_or("missing city")?;
     fix.fix.point.latitude = 21.4225;
     fix.fix.point.longitude = 39.8262;
     fix.fix.country_code = Some("SA".into());
