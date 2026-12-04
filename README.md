@@ -13,7 +13,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
 - Hijri conversion, local sunset rollover and authority-specific Ramadan, Eid and other observance dates.
-- One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
+- One default dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
   with the committed `Cargo.lock`.
 
 ## Install
@@ -123,6 +123,44 @@ assert!(sg.announced_eid(1448, Eid::Fitr)?.is_none());
 Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path to replace the bundle. Applications can pass its contents to `HijriCalendar::from_tsv`. No network requests or background updates run inside the crate.
 
 See the [government and community source directory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md), [machine-readable inventory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.csv) and [month records](https://github.com/codixor/rs-salah/blob/main/data/hijri.tsv).
+
+### Offline Hijri database
+
+The reviewed TSV remains the editable source. CI and version tags build a
+`hijri-calendar` workflow artifact containing `hijri.bin`, `hijri.bin.zst` and
+`SHA256SUMS`. The same builder accepts a trusted replacement TSV. Use a fresh
+output directory for each build.
+
+```sh
+cargo run --locked --features hijri-install --bin hijri-pack -- build data/hijri.tsv calendar
+cargo run --locked --features hijri-pack --example hijri -- AE 2026-08-25 calendar/hijri.bin
+```
+
+For distribution, copy just `hijri.bin.zst` and obtain its 64-digit SHA-256
+from a trusted copy of `SHA256SUMS`. Substitute that digest below.
+
+```sh
+cargo run --locked --features hijri-install --bin hijri-pack -- install hijri.bin.zst DOWNLOAD_SHA256
+cargo run --locked --features hijri-pack --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl --hijri --calendar hijri.bin
+```
+
+- **Reader**. Enable `hijri-pack` for `HijriCalendar::from_pack(authority, bytes)`.
+  `from_snapshot` accepts either installed bytes or TSV. Reuse the returned
+  calendar across lookups. The small database uses one `lz4_flex` block decoded
+  in memory at open. No Zstd library is needed in a reader-only app.
+- **Updates**. Enable `hijri-install` for `hijri::pack::install_zstd(path, digest)`
+  and the CLI. The installer verifies the download, decompresses it, checks
+  the complete database and atomically replaces the adjacent `.bin`. Only
+  then does it delete the download. Reopen the calendar after updating.
+  Serialize installs in an application-owned directory.
+- **Contents**. Version 1 preserves every authority, month start, evidence
+  type and source URL. Dates of observances, forecasts and local sunset are
+  calculated on demand. The decoded record limit is 8 MiB. The installer
+  limits the download and installed file to 10 MiB each.
+- **Scope**. The bundled calendar and plain TSV work with default features.
+  The pack is a snapshot. No client polling or automatic Worker conversion
+  is enabled. Verify the source of updates independently of the internal CRC.
+
 
 ### Islamic observances and the Prophet's birthday
 
@@ -248,7 +286,7 @@ cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.
 
 - Omit `--at` to use the current instant.
 - Use `--authority SG` to follow Singapore's decisions while keeping the same location and prayer method.
-- Use `--calendar trusted-months.tsv` to replace the bundled data with a verified local snapshot. There is no automatic download.
+- Use `--calendar trusted-months.tsv` or, with `--features hijri-pack` on Cargo, `--calendar hijri.bin` to replace the bundled data with a verified local snapshot. There is no automatic download.
 - Use `--mawlid 12`, `--mawlid 17` or `--mawlid off` to select the birthday convention.
 - Any calendar option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
 

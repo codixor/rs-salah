@@ -12,8 +12,25 @@ categories = ["date-and-time", "science"]
 # Research notes and reports stay in the repository, not in the package.
 exclude = ["docs/", ".github/", "tests/*.proptest-regressions"]
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+hijri-pack = ["dep:lz4_flex", "dep:crc32fast"]
+hijri-install = ["hijri-pack", "dep:tempfile", "dep:zstd", "dep:sha2"]
+
+[[bin]]
+name = "hijri-pack"
+path = "src/bin/hijri-pack.rs"
+required-features = ["hijri-install"]
+
 [dependencies]
 jiff = "1"
+lz4_flex = { version = "0.13.2", default-features = false, features = ["std", "safe-encode", "safe-decode"], optional = true }
+crc32fast = { version = "1.5", optional = true }
+tempfile = { version = "3", optional = true }
+zstd = { version = "0.14.5", default-features = false, optional = true }
+sha2 = { version = "0.10", optional = true }
 
 [lints.clippy]
 unwrap_used = "deny"

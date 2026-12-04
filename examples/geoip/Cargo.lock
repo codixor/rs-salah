@@ -479,7 +479,9 @@ dependencies = [
 name = "rs-salah"
 version = "0.2.1"
 dependencies = [
+ "crc32fast",
  "jiff",
+ "lz4_flex",
 ]
 
 [[package]]

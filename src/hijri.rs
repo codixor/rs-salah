@@ -5,6 +5,8 @@
 //! cannot identify whose announcement a community follows.
 
 mod observance;
+#[cfg(feature = "hijri-pack")]
+pub mod pack;
 pub use observance::{MawlidDate, Observance};
 
 use crate::{
@@ -57,6 +59,8 @@ pub enum CalendarError {
         /// One-based input line.
         line: usize,
     },
+    /// Invalid, damaged or unsupported binary calendar snapshot.
+    InvalidPack,
     /// No actual sunset on this local civil date. Choose a community rule.
     NoSunset,
     /// Solar calculations have a narrower supported range than date conversion.
@@ -70,6 +74,7 @@ impl fmt::Display for CalendarError {
             Self::InvalidRecord { line } => {
                 write!(f, "invalid or conflicting Hijri record on line {line}")
             }
+            Self::InvalidPack => f.write_str("invalid Hijri pack or missing hijri-pack feature"),
             Self::NoSunset => f.write_str("no local sunset on this date"),
             Self::Solar(e) => e.fmt(f),
         }
@@ -266,63 +271,22 @@ impl HijriCalendar {
     /// IDs for different communities. Any bad row rejects the entire snapshot.
     /// Replace a corrected row before loading. No network access is performed.
     pub fn from_tsv(authority: &str, text: &str) -> Result<Self, CalendarError> {
-        let mut all = BTreeMap::<String, BTreeMap<i64, Start>>::new();
-        for (n, line) in text.lines().enumerate() {
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
-            let bad = || CalendarError::InvalidRecord { line: n + 1 };
-            let mut fields = line.split('\t');
-            let id = fields.next().ok_or_else(bad)?;
-            let year = fields.next().and_then(|v| v.parse().ok()).ok_or_else(bad)?;
-            let month = fields.next().and_then(|v| v.parse().ok()).ok_or_else(bad)?;
-            let raw = fields.next().ok_or_else(bad)?;
-            let d = raw.parse::<Date>().map_err(|_| bad())?;
-            let decision = match fields.next() {
-                Some("decision") => true,
-                Some("calendar") => false,
-                _ => return Err(bad()),
-            };
-            let source = fields.next().ok_or_else(bad)?;
-            let host = source
-                .strip_prefix("https://")
-                .and_then(|s| s.split('/').next())
-                .ok_or_else(bad)?;
-            if fields.next().is_some()
-                || raw != d.to_string()
-                || host.is_empty()
-                || !host
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
-                || source.chars().any(|c| c.is_whitespace() || c.is_control())
-                || id.is_empty()
-                || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-            {
-                return Err(bad());
-            }
-            let i = index(year, month).map_err(|_| bad())?;
-            let day = offset(d);
-            let starts = all.entry(id.to_ascii_uppercase()).or_default();
-            let (lo, hi) = bounds(starts, i);
-            if starts.contains_key(&i) || !(lo..=hi).contains(&day) {
-                return Err(bad());
-            }
-            starts.insert(
-                i,
-                Start {
-                    day,
-                    origin: Origin::Publication {
-                        decision,
-                        source: source.into(),
-                    },
-                },
-            );
+        select(parse_records(text)?, authority)
+    }
+
+    /// Read a trusted TSV or, with the `hijri-pack` feature, an installed binary snapshot.
+    /// Install Zstandard downloads before using this method.
+    pub fn from_snapshot(authority: &str, bytes: &[u8]) -> Result<Self, CalendarError> {
+        if bytes.starts_with(b"RSHJ\0") {
+            #[cfg(feature = "hijri-pack")]
+            return Self::from_pack(authority, bytes);
+            #[cfg(not(feature = "hijri-pack"))]
+            return Err(CalendarError::InvalidPack);
         }
-        let authority = authority.to_ascii_uppercase();
-        let starts = all
-            .remove(&authority)
-            .ok_or(CalendarError::UnknownAuthority)?;
-        Ok(Self { authority, starts })
+        Self::from_tsv(
+            authority,
+            std::str::from_utf8(bytes).map_err(|_| CalendarError::InvalidPack)?,
+        )
     }
 
     /// Project missing months of one AH year at an explicit observing site.
@@ -486,4 +450,81 @@ fn bounds(starts: &BTreeMap<i64, Start>, i: i64) -> (i64, i64) {
         (x + 29 * (i - a)).max(y - 30 * (b - i)),
         (x + 30 * (i - a)).min(y - 29 * (b - i)),
     )
+}
+
+type Records = BTreeMap<String, BTreeMap<i64, Start>>;
+
+fn select(mut all: Records, authority: &str) -> Result<HijriCalendar, CalendarError> {
+    let authority = authority.to_ascii_uppercase();
+    let starts = all
+        .remove(&authority)
+        .ok_or(CalendarError::UnknownAuthority)?;
+    Ok(HijriCalendar { authority, starts })
+}
+
+fn parse_records(text: &str) -> Result<Records, CalendarError> {
+    let mut all = BTreeMap::<String, BTreeMap<i64, Start>>::new();
+    for (n, line) in text.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let bad = || CalendarError::InvalidRecord { line: n + 1 };
+        let mut fields = line.split('\t');
+        let id = fields.next().ok_or_else(bad)?;
+        let year = fields.next().and_then(|v| v.parse().ok()).ok_or_else(bad)?;
+        let month = fields.next().and_then(|v| v.parse().ok()).ok_or_else(bad)?;
+        let raw = fields.next().ok_or_else(bad)?;
+        let d = raw.parse::<Date>().map_err(|_| bad())?;
+        let decision = match fields.next() {
+            Some("decision") => true,
+            Some("calendar") => false,
+            _ => return Err(bad()),
+        };
+        let source = fields.next().ok_or_else(bad)?;
+        if fields.next().is_some() || raw != d.to_string() {
+            return Err(bad());
+        }
+        let i = index(year, month).map_err(|_| bad())?;
+        insert_record(&mut all, id, i, offset(d), decision, source).ok_or_else(bad)?;
+    }
+    Ok(all)
+}
+
+// Both input formats must validate every authority, including unselected rows.
+fn insert_record(
+    all: &mut Records,
+    id: &str,
+    i: i64,
+    day: i64,
+    decision: bool,
+    source: &str,
+) -> Option<()> {
+    let host = source.strip_prefix("https://")?.split('/').next()?;
+    if !(0..END).contains(&i)
+        || host.is_empty()
+        || !host
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+        || source.chars().any(|c| c.is_whitespace() || c.is_control())
+        || id.is_empty()
+        || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    {
+        return None;
+    }
+    let starts = all.entry(id.to_ascii_uppercase()).or_default();
+    let (lo, hi) = bounds(starts, i);
+    if starts.contains_key(&i) || !(lo..=hi).contains(&day) {
+        return None;
+    }
+    starts.insert(
+        i,
+        Start {
+            day,
+            origin: Origin::Publication {
+                decision,
+                source: source.into(),
+            },
+        },
+    );
+    Some(())
 }

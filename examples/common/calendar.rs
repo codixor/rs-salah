@@ -9,7 +9,7 @@ pub fn load(id: &str, path: Option<&str>) -> Result<HijriCalendar, Box<dyn Error
         return Ok(HijriCalendar::tabular());
     }
     let calendar = match path {
-        Some(path) => HijriCalendar::from_tsv(id, &std::fs::read_to_string(path)?),
+        Some(path) => HijriCalendar::from_snapshot(id, &std::fs::read(path)?),
         None => HijriCalendar::bundled(id),
     };
     match calendar {

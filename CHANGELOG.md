@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional LZ4 Hijri databases, verified Zstandard installation and snapshot support in the calendar, crescent and GeoIP examples.
+
 - Add annual Islamic observances, selectable Mawlid dates and night labels to the Hijri and GeoIP examples.
 
 - Show sunset-aware Hijri dates, Ramadan and both Eids alongside GeoIP prayers with `--hijri`. Allow explicit authority, local calendar file and instant overrides.

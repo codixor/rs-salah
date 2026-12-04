@@ -9,7 +9,9 @@ use rs_salah::{
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if !(5..=6).contains(&args.len()) {
-        return Err("usage: crescent YYYY-MM-DD LAT LON ZONE AUTHORITY|- [hijri.tsv]".into());
+        return Err(
+            "usage: crescent YYYY-MM-DD LAT LON ZONE AUTHORITY|- [hijri.tsv|hijri.bin]".into(),
+        );
     }
     let day: Date = args[0].parse()?;
     let site = Coordinates::new(args[1].parse()?, args[2].parse()?)?;
@@ -18,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("-", None) => HijriCalendar::tabular(),
         ("-", Some(_)) => return Err("a snapshot needs an authority".into()),
         (id, None) => HijriCalendar::bundled(id)?,
-        (id, Some(path)) => HijriCalendar::from_tsv(id, &std::fs::read_to_string(path)?)?,
+        (id, Some(path)) => HijriCalendar::from_snapshot(id, &std::fs::read(path)?)?,
     };
     println!("Evening {day}  {:#?}", forecast(day, &site, &tz)?);
     let year = calendar.evening(day)?.year;

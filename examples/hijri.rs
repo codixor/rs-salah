@@ -1,10 +1,11 @@
-//! Look up a local daytime and annual observances from the bundle or a replacement TSV.
+//! Look up a local daytime and annual observances from the bundle or a replacement snapshot.
 #[path = "common/calendar.rs"]
 mod calendar;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
-    let usage = "usage: hijri AUTHORITY YYYY-MM-DD [trusted-months.tsv] [--mawlid 12|17|off]";
+    let usage =
+        "usage: hijri AUTHORITY YYYY-MM-DD [snapshot.tsv|snapshot.bin] [--mawlid 12|17|off]";
     let id = args.next().ok_or(usage)?;
     let day = args.next().ok_or(usage)?.parse()?;
     let mut path = None;

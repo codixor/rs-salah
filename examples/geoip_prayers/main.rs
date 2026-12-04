@@ -11,7 +11,7 @@ use std::{env, error::Error, net::IpAddr};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <trusted.tsv>] [--mawlid 12|17|off]";
+const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <snapshot.tsv|snapshot.bin>] [--mawlid 12|17|off]";
 
 fn named_zone(name: &str) -> Result<TimeZone> {
     let tz = TimeZone::get(name)?;
