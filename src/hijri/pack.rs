@@ -75,7 +75,7 @@ fn string<'a>(src: &mut &'a [u8]) -> Result<&'a str, CalendarError> {
     std::str::from_utf8(head).map_err(|_| InvalidPack)
 }
 
-fn decode(mut bytes: &[u8]) -> Result<Records, CalendarError> {
+pub(super) fn decode(mut bytes: &[u8]) -> Result<Records, CalendarError> {
     if &take(&mut bytes)? != MAGIC {
         return Err(InvalidPack);
     }

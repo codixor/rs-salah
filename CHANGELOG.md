@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Expand month records across the Arab League, including Saudi planning dates. List scoped authority choices from the active TSV or binary snapshot when GeoIP has no exact match.
+
 ## 0.3.0
 
 - Add optional LZ4 Hijri databases, verified Zstandard installation and snapshot support in the calendar, crescent and GeoIP examples.

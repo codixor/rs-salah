@@ -262,3 +262,86 @@ fn complete_civil_cycle_round_trips_without_gaps() {
     }
     assert_eq!(day, c.gregorian(1471, 1, 1).unwrap().gregorian);
 }
+
+#[test]
+fn arab_country_coverage_and_authority_boundaries() {
+    let data = ANNOUNCEMENTS.as_bytes();
+    for id in "AE BH DJ DZ EG JO KM KW MA MR OM PS QA SA SD SO SY TN".split_whitespace() {
+        assert!(HijriCalendar::bundled(id).is_ok(), "{id}");
+        assert_eq!(
+            HijriCalendar::authorities_for_country(id, data).unwrap(),
+            [id]
+        );
+    }
+    for (country, id) in [
+        ("iq", "IQ-SUNNI"),
+        ("lb", "LB-DAR"),
+        ("ly", "LY-COUNCIL"),
+        ("ye", "YE-ADEN"),
+    ] {
+        assert_eq!(
+            HijriCalendar::authorities_for_country(country, data).unwrap(),
+            [id]
+        );
+        assert!(matches!(
+            HijriCalendar::bundled(country),
+            Err(CalendarError::UnknownAuthority)
+        ));
+    }
+    let custom=b"LB-Z\t1447\t9\t2026-02-18\tdecision\thttps://example.org/z\nLBA\t1447\t9\t2026-02-18\tdecision\thttps://example.org/b\nLB-A\t1447\t9\t2026-02-19\tdecision\thttps://example.org/a";
+    assert_eq!(
+        HijriCalendar::authorities_for_country("LB", custom).unwrap(),
+        ["LB-A", "LB-Z"]
+    );
+    assert!(
+        HijriCalendar::authorities_for_country("L", custom)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(HijriCalendar::authorities_for_country("LB", b"bad").is_err());
+    #[cfg(feature = "hijri-pack")]
+    {
+        let bin = rs_salah::hijri::pack::encode(std::str::from_utf8(custom).unwrap()).unwrap();
+        assert_eq!(
+            HijriCalendar::authorities_for_country("lb", &bin).unwrap(),
+            ["LB-A", "LB-Z"]
+        );
+    }
+}
+
+#[test]
+fn new_evidence_preserves_local_differences_and_planning_status() {
+    for (id, day) in [
+        ("KW", 18),
+        ("LB-DAR", 18),
+        ("SO", 18),
+        ("SD", 18),
+        ("KM", 19),
+        ("DZ", 19),
+        ("MR", 19),
+        ("TN", 19),
+    ] {
+        let c = HijriCalendar::bundled(id).unwrap();
+        let start = c.gregorian(1447, 9, 1).unwrap();
+        assert_eq!(start.gregorian, date(2026, 2, day), "{id}");
+        assert!(matches!(start.basis, Basis::Announced { .. }));
+    }
+    let dj = HijriCalendar::bundled("DJ").unwrap();
+    assert!(matches!(
+        dj.gregorian(1448, 1, 1).unwrap().basis,
+        Basis::PublishedCalendar { .. }
+    ));
+    let sa = HijriCalendar::bundled("SA").unwrap();
+    assert!(matches!(
+        sa.gregorian(1448, 1, 1).unwrap().basis,
+        Basis::Announced { .. }
+    ));
+    for month in 2..=12 {
+        assert!(matches!(
+            sa.gregorian(1448, month, 1).unwrap().basis,
+            Basis::PublishedCalendar { .. }
+        ));
+    }
+    assert_eq!(sa.eid(1448, Eid::Fitr).unwrap().gregorian, date(2027, 3, 9));
+    assert!(sa.announced_eid(1448, Eid::Fitr).unwrap().is_none());
+}

@@ -8,14 +8,18 @@ pub fn load(id: &str, path: Option<&str>) -> Result<HijriCalendar, Box<dyn Error
         }
         return Ok(HijriCalendar::tabular());
     }
-    let calendar = match path {
-        Some(path) => HijriCalendar::from_snapshot(id, &std::fs::read(path)?),
-        None => HijriCalendar::bundled(id),
-    };
-    match calendar {
-        Err(CalendarError::UnknownAuthority) => Err(format!(
-            "no Hijri records for {id}. Choose an authority with records or explicitly select tabular for estimates"
-        ).into()),
+    let file = path.map(std::fs::read).transpose()?;
+    let data = file
+        .as_deref()
+        .unwrap_or(rs_salah::hijri::ANNOUNCEMENTS.as_bytes());
+    match HijriCalendar::from_snapshot(id, data) {
+        Err(CalendarError::UnknownAuthority) => {
+            let choices = HijriCalendar::authorities_for_country(id, data)?;
+            if !choices.is_empty() {
+                return Err(format!("choose a Hijri authority for {id} from this snapshot: {}. Pass the ID as the authority (GeoIP uses --authority).", choices.join(", ")).into());
+            }
+            Err(format!("no Hijri records for {id}. Choose an authority with records or explicitly select tabular for estimates").into())
+        }
         result => Ok(result?),
     }
 }

@@ -277,16 +277,29 @@ impl HijriCalendar {
     /// Read a trusted TSV or, with the `hijri-pack` feature, an installed binary snapshot.
     /// Install Zstandard downloads before using this method.
     pub fn from_snapshot(authority: &str, bytes: &[u8]) -> Result<Self, CalendarError> {
-        if bytes.starts_with(b"RSHJ\0") {
-            #[cfg(feature = "hijri-pack")]
-            return Self::from_pack(authority, bytes);
-            #[cfg(not(feature = "hijri-pack"))]
-            return Err(CalendarError::InvalidPack);
+        select(snapshot_records(bytes)?, authority)
+    }
+
+    /// List sorted exact and scoped IDs for a two-letter country in a trusted
+    /// TSV or installed pack. Pass `ANNOUNCEMENTS.as_bytes()` for the bundle.
+    /// An empty list means there is no matching ID. Let users choose a scoped
+    /// authority even when only one is recorded for their country.
+    pub fn authorities_for_country(
+        country: &str,
+        bytes: &[u8],
+    ) -> Result<Vec<String>, CalendarError> {
+        let records = snapshot_records(bytes)?;
+        if country.len() != 2 || !country.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Ok(Vec::new());
         }
-        Self::from_tsv(
-            authority,
-            std::str::from_utf8(bytes).map_err(|_| CalendarError::InvalidPack)?,
-        )
+        Ok(records
+            .into_keys()
+            .filter(|id| {
+                id.split('-')
+                    .next()
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case(country))
+            })
+            .collect())
     }
 
     /// Project missing months of one AH year at an explicit observing site.
@@ -453,6 +466,16 @@ fn bounds(starts: &BTreeMap<i64, Start>, i: i64) -> (i64, i64) {
 }
 
 type Records = BTreeMap<String, BTreeMap<i64, Start>>;
+
+fn snapshot_records(bytes: &[u8]) -> Result<Records, CalendarError> {
+    if bytes.starts_with(b"RSHJ\0") {
+        #[cfg(feature = "hijri-pack")]
+        return pack::decode(bytes);
+        #[cfg(not(feature = "hijri-pack"))]
+        return Err(CalendarError::InvalidPack);
+    }
+    parse_records(std::str::from_utf8(bytes).map_err(|_| CalendarError::InvalidPack)?)
+}
 
 fn select(mut all: Records, authority: &str) -> Result<HijriCalendar, CalendarError> {
     let authority = authority.to_ascii_uppercase();
