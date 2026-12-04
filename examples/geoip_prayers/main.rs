@@ -4,6 +4,7 @@
 #[path = "../common/calendar.rs"]
 mod calendar;
 use jiff::{Timestamp, tz::TimeZone};
+use rs_boundaries::{Boundaries, CountryPolicy, CountryStatus};
 use rs_geoip::{GeoFixWithZone, GeoIpResolver};
 use rs_salah::hijri::{HijriCalendar, MawlidDate};
 use rs_salah::{Coordinates, Method, Params, Prayer, PrayerTimes};
@@ -11,7 +12,7 @@ use std::{env, error::Error, net::IpAddr};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <snapshot.tsv|snapshot.bin>] [--mawlid 12|17|off]";
+const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--boundaries <pack.bin>] [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <snapshot.tsv|snapshot.bin>] [--mawlid 12|17|off]";
 
 fn named_zone(name: &str) -> Result<TimeZone> {
     let tz = TimeZone::get(name)?;
@@ -44,26 +45,49 @@ fn select_zone(
     Err("no usable time zone for this IP; supply --zone with an IANA name".into())
 }
 
+struct CountryCheck {
+    status: CountryStatus,
+    ids: Vec<String>,
+    verified: Option<String>,
+}
+
 struct Schedule {
     zone: TimeZone,
     times: PrayerTimes,
     coords: Coordinates,
     country: Option<String>,
+    check: Option<CountryCheck>,
 }
 
 impl Schedule {
+    fn verify_country(&mut self, map: &Boundaries) -> Result<()> {
+        let e = map.assess(
+            self.coords.latitude(),
+            self.coords.longitude(),
+            self.country.as_deref(),
+        )?;
+        self.check = Some(CountryCheck {
+            status: e.status,
+            verified: e.select(CountryPolicy::RequireAgreement).map(str::to_owned),
+            ids: e.ids.into_iter().map(str::to_owned).collect(),
+        });
+        Ok(())
+    }
+
     fn calendar(
         &self,
         authority: Option<&str>,
         path: Option<&str>,
     ) -> Result<(String, HijriCalendar)> {
-        let country = self
-            .country
-            .as_deref()
-            .filter(|code| code.len() == 2 && code.bytes().all(|b| b.is_ascii_alphabetic()));
-        let id = authority
-            .or(country)
-            .ok_or("no usable GeoIP country. Supply --authority or --authority tabular")?;
+        let id=match (authority,self.check.as_ref()){
+            (Some(id),_)=>id,
+            (None,Some(check))=>check.verified.as_deref().ok_or(
+                "country verification requires a unique matching country. Supply --authority or --authority tabular"
+            )?,
+            (None,None)=>self.country.as_deref()
+                .filter(|code|code.len()==2 && code.bytes().all(|b|b.is_ascii_alphabetic()))
+                .ok_or("no usable GeoIP country. Supply --authority or --authority tabular")?,
+        };
         let id = if id.eq_ignore_ascii_case("tabular") {
             "tabular".to_owned()
         } else {
@@ -85,6 +109,8 @@ impl Schedule {
         let daytime = calendar.on(self.times.date())?;
         let selection = if authority.is_some() {
             "explicit"
+        } else if self.check.is_some() {
+            "GeoIP and boundary country suggestion"
         } else {
             "GeoIP country suggestion"
         };
@@ -120,6 +146,7 @@ fn schedule(
         times,
         coords,
         country: location.fix.country_code,
+        check: None,
     })
 }
 
@@ -131,6 +158,7 @@ fn main() -> Result<()> {
     let mut explicit = None;
     let mut local = false;
     let mut flat = false;
+    let mut boundaries = None;
     let mut hijri = false;
     let mut authority = None;
     let mut calendar = None;
@@ -146,6 +174,7 @@ fn main() -> Result<()> {
             "--zone" if explicit.is_none() => explicit = Some(args.next().ok_or(USAGE)?),
             "--local" if !local => local = true,
             "--flat" if !flat => flat = true,
+            "--boundaries" if boundaries.is_none() => boundaries = Some(args.next().ok_or(USAGE)?),
             _ => return Err(USAGE.into()),
         }
     }
@@ -158,7 +187,19 @@ fn main() -> Result<()> {
     };
     let location = resolver.lookup_ip_with_zone(ip)?;
     let now = at.unwrap_or_else(Timestamp::now);
-    let schedule = schedule(location, explicit.as_deref(), local, method, now)?;
+    let mut schedule = schedule(location, explicit.as_deref(), local, method, now)?;
+    if let Some(path) = boundaries {
+        schedule.verify_country(&Boundaries::open(path)?)?;
+        if let Some(check) = &schedule.check {
+            println!(
+                "Country status={} provider={:?} ids={:?} verified={:?}",
+                check.status.as_str(),
+                schedule.country,
+                check.ids,
+                check.verified
+            );
+        }
+    }
     let Schedule { zone, times, .. } = &schedule;
     println!(
         "{} | {} | {}",

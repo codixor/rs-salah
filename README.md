@@ -13,7 +13,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
 - Hijri conversion, local sunset rollover and authority-specific Ramadan, Eid and other observance dates.
-- One default dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
+- One default dependency (`jiff`), `#![forbid(unsafe_code)]`, Rust 1.85 for the original library features. Development, CI and optional country verification use Rust 1.100.0
   with the committed `Cargo.lock`.
 
 ## Install
@@ -241,7 +241,7 @@ To refresh a calendar, validate a trusted TSV with from_tsv and rebuild the proj
 ## Prayer times from an IP address
 
 The `geoip_prayers` example uses
-the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0. It passes the
+the compact IPv4 and IPv6 city pack from `rs-geoip` 0.6.0. It passes the
 approximate coordinates and IANA time zone from the pack to `PrayerTimes::compute`
 and calculates the date in that zone.
 
@@ -249,10 +249,10 @@ Download `ip-city-packed-paged.bin.zst` and verify it against `SHA256SUMS`.
 From the unpacked crate or repository root, use Rust 1.100 or newer to install
 the downloaded pack and run the example for
 the release's Dubai IPv4 and IPv6 samples. Both use the Muslim World League
-calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.5.0)
+calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.6.0)
 
 ```sh
-cargo install rs-geoip --version '=0.5.0' --locked --features city-install,build --bin lookup_ip_city_pack_paged
+cargo install rs-geoip --version '=0.6.0' --locked --features city-install,build --bin lookup_ip_city_pack_paged
 lookup_ip_city_pack_paged --install-zst ip-city-packed-paged.bin.zst
 cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl
 cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 2001:67c:2040:: mwl
@@ -262,13 +262,53 @@ The installer removes the archive after a successful install. Both example runs
 read the installed `.bin` and print the same six times in `Asia/Dubai`.
 For a flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
 The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
-See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.5.0/DATA-NOTICE.txt) for attribution.
+See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.6.0/DATA-NOTICE.txt) for attribution.
 
 Pass `--zone Asia/Dubai` to override the pack. For a legacy pack or a city
 without a recognized zone, provide `--zone`. Add `--local` only when the device
 is in the correct time zone for this location. Country-only or unmatched IP
 results need coordinates from another source. Choose the prayer method separately.
 For example, `AE` alone cannot choose between `dubai` and `emirates`.
+
+### Verify a country offline
+
+Download one [rs-boundaries 0.4.0 world pack](https://github.com/codixor/rs-boundaries/releases/tag/v0.4.0),
+verify its SHA256SUMS and keep its data notice. Pass the local path to the
+example. No network access or additional Cargo feature is needed to run it.
+
+```sh
+cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl --boundaries boundaries.bin --hijri --at 2026-03-19T20:00:00+04:00
+```
+
+The output shows the provider, every boundary ID, the comparison status and
+a verified country when available. A verified country requires exactly one
+two-letter boundary country matching the provider. Even an agreement can
+overlap a second country. When verification is requested, missing coverage,
+empty or conflicting results, policy differences and overlapping countries
+require an explicit `--authority` for Hijri output. Use `--authority tabular`
+for estimates. A supplied authority always takes precedence. A missing or
+invalid boundary file fails the request. Omitting the option keeps the original
+provider-only suggestion.
+
+Country checks never move the coordinates, select a prayer method, change
+the clock or establish which community a person follows. An IP coordinate
+can be wrong even when both country labels agree.
+
+For library use, enable `country-verification` on Rust 1.100. The default
+library still depends only on jiff. Open the map once and reuse it.
+
+```rust
+# #[cfg(feature = "country-verification")]
+# fn compare() -> Result<(), Box<dyn std::error::Error>> {
+use rs_salah::{Coordinates, boundaries::{Boundaries, CountryPolicy}};
+let map = Boundaries::open("boundaries.bin")?;
+let point = Coordinates::new(25.2048, 55.2708)?;
+let evidence = point.assess_country(&map, Some("AE"))?;
+let suggestion = evidence.select(CountryPolicy::RequireAgreement);
+println!("{suggestion:?}");
+# Ok(())
+# }
+```
 
 ### Show Hijri dates with local prayers
 
