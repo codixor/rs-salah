@@ -38,7 +38,7 @@ jobs:
         with:
           toolchain: "1.100.0"
           components: clippy
-      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-features --all-targets -- -D warnings
       - run: cargo clippy --locked --manifest-path examples/geoip/Cargo.toml --all-targets -- -D warnings
 
   test:
@@ -54,6 +54,15 @@ jobs:
         with:
           toolchain: "1.100.0"
       - run: cargo test --locked
+      - run: cargo test --locked --all-features
+      - if: runner.os == 'Linux'
+        run: cargo run --locked --features hijri-install --bin hijri-pack -- build data/hijri.tsv target/calendar
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hijri-calendar
+          path: target/calendar/
+          if-no-files-found: error
       - run: cargo test --locked --manifest-path examples/geoip/Cargo.toml
 
   msrv:
@@ -68,6 +77,7 @@ jobs:
       # The library and its runtime dependency (jiff) at the oldest supported
       # Rust, from the committed lockfile. Dev-dependencies may need newer.
       - run: cargo +1.85 build --locked
+      - run: cargo +1.85 build --locked --all-features --lib
 
   doc:
     runs-on: ubuntu-latest
@@ -80,4 +90,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: "1.100.0"
-      - run: cargo doc --locked --no-deps
+      - run: cargo doc --locked --all-features --no-deps

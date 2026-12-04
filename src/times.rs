@@ -610,6 +610,48 @@ impl ResolvedDay {
     }
 }
 
+fn local_horizon(d: Date, coords: &Coordinates, tz: &TimeZone) -> Result<Horizon, Error> {
+    if !(FIRST_DATE..=LAST_DATE).contains(&d) {
+        return Err(Error::UnsupportedDate);
+    }
+    let day =
+        SolarDays::at(d, coords.latitude(), coords.longitude())?.at_noon(local_noon(d, tz)?)?;
+    Ok(day.horizon_events(standard_horizon_deg(coords.elevation_m(), true)))
+}
+pub(crate) fn local_sunset(
+    d: Date,
+    coords: &Coordinates,
+    tz: &TimeZone,
+) -> Result<Option<f64>, Error> {
+    Ok(local_horizon(d, coords, tz)?.sunset.ok())
+}
+
+// The previous solar day's sunset can fall after local midnight. In that
+// interval the preceding daytime label is still in force. Use raw sunsets
+// without prayer offsets, minute rounding or polar substitutions.
+pub(crate) fn hijri_daytime(
+    at: Timestamp,
+    coords: &Coordinates,
+    tz: &TimeZone,
+) -> Result<Option<Date>, Error> {
+    let d = tz.to_datetime(at).date();
+    let horizon = local_horizon(d, coords, tz)?;
+    let Ok(sunset) = horizon.sunset else {
+        return Ok(None);
+    };
+    let now = at.as_second();
+    if horizon
+        .prev_sunset
+        .is_ok_and(|prev| now < prev.round() as i64)
+    {
+        return d.yesterday().map(Some).map_err(|_| Error::UnsupportedDate);
+    }
+    if now >= sunset.round() as i64 {
+        return d.tomorrow().map(Some).map_err(|_| Error::UnsupportedDate);
+    }
+    Ok(Some(d))
+}
+
 /// A local-noon anchor on this civil date. Some time zones jump across
 /// noon or skip an entire date when their UTC offset changes.
 fn local_noon(date: Date, tz: &TimeZone) -> Result<Timestamp, Error> {

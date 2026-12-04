@@ -79,8 +79,8 @@ pub fn days<'a>(
 
 /// Like [`days`], but `is_ramadan` decides `Params::ramadan` for each date,
 /// so a method whose Isha interval changes in Ramadan (Umm al-Qura)
-/// is right on both sides of its start and end. The crate has no Hijri
-/// calendar: supply the dates your authority uses.
+/// is right on both sides of its start and end. Follow your local authority.
+/// For an evening-based interval see [crate::hijri::HijriCalendar::evening].
 pub fn days_with_ramadan<'a, F>(
     start: Date,
     end: Date,

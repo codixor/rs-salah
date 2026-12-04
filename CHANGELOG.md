@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Add optional LZ4 Hijri databases, verified Zstandard installation and snapshot support in the calendar, crescent and GeoIP examples.
+
+- Add annual Islamic observances, selectable Mawlid dates and night labels to the Hijri and GeoIP examples.
+
+- Show sunset-aware Hijri dates, Ramadan and both Eids alongside GeoIP prayers with `--hijri`. Allow explicit authority, local calendar file and instant overrides.
+
+- Update the library and GeoIP example lockfiles to pin-project-lite 0.2.19 after the 0.2.18 yank.
+- Add Yallop and Odeh evening forecasts and optional site-specific Hijri month projections. Official records take precedence.
+
+- Add offline Hijri conversion, local sunset rollover and authority-specific Eid lookups. Distinguish announced dates, published calendars and estimates. Load replacement month records without changing prayer method defaults.
+
 ## 0.2.1
 
 - Bundle the `geoip_prayers` example with the crate. It reads the compact IPv4 and IPv6 city pack from `rs-geoip` 0.5.0 and uses the matched coordinates and IANA time zone to calculate local prayer times.

@@ -1,11 +1,13 @@
-//! Prayer times and qibla calculations built on `jiff`.
+//! Prayer times, Hijri dates and qibla calculations built on `jiff`.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
 mod astro;
 mod coords;
+pub mod crescent;
 mod error;
 mod high_latitude;
+pub mod hijri;
 mod method;
 mod moonsighting;
 mod params;
