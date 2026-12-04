@@ -119,3 +119,21 @@ fn huge_finite_longitudes_wrap_before_shifting_the_range() {
         );
     }
 }
+
+#[cfg(feature = "country-verification")]
+#[test]
+fn compare_normalized_prayer_coordinates_without_inferring_an_authority() {
+    use rs_salah::boundaries::{Boundaries, CountryPolicy, CountryStatus};
+    let map =
+        Boundaries::from_bytes(include_bytes!("../examples/geoip_prayers/countries.cbx")).unwrap();
+    let point = Coordinates::new(25., 415.)
+        .unwrap()
+        .with_elevation(100.)
+        .unwrap();
+    let e = point.assess_country(&map, Some("AE")).unwrap();
+    assert_eq!(e.select(CountryPolicy::RequireAgreement), Some("AE"));
+    let missing = point.assess_country(&map, None).unwrap();
+    assert_eq!(missing.status, CountryStatus::NoProvider);
+    assert_eq!(missing.select(CountryPolicy::RequireAgreement), None);
+    assert_eq!(missing.select(CountryPolicy::Boundary), Some("AE"));
+}

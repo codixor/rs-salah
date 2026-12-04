@@ -43,6 +43,23 @@ impl Coordinates {
         Ok(self)
     }
 
+    /// Compare a country label with the geometry at these prayer coordinates.
+    ///
+    /// Use `CountryPolicy::RequireAgreement` for a suggested country only when
+    /// the provider matches one unambiguous country. A community may follow
+    /// another authority. This comparison never changes the clock or method.
+    ///
+    /// # Errors
+    /// Propagates errors from the local boundary reader.
+    #[cfg(feature = "country-verification")]
+    pub fn assess_country<'a>(
+        &self,
+        map: &'a crate::boundaries::Boundaries,
+        provider: Option<&'a str>,
+    ) -> Result<crate::boundaries::CountryEvidence<'a>, crate::boundaries::Error> {
+        map.assess(self.latitude, self.longitude, provider)
+    }
+
     /// Latitude in degrees, positive north.
     pub fn latitude(&self) -> f64 {
         self.latitude

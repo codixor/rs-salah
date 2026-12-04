@@ -333,3 +333,72 @@ fn geoip_lists_scoped_choices_without_selecting_a_community() -> Result<()> {
     assert_eq!(s.calendar(None, None)?.0, "KW");
     Ok(())
 }
+
+// Synthetic rectangles only. Rebuild with
+// boundaries import-geojson countries.geojson countries.cbx 60 code
+#[test]
+fn checked_dual_stack_keeps_the_same_prayers_clock_and_explicit_authority() -> Result<()> {
+    let map = Boundaries::from_bytes(include_bytes!("countries.cbx"))?;
+    let resolver = fixture(true)?;
+    let now = "2026-03-19T16:00:00Z".parse()?;
+    for ip in ["192.0.2.1", "2001:db8::42"] {
+        let mut s = schedule(
+            resolver.lookup_ip_with_zone(ip.parse()?)?,
+            None,
+            false,
+            Method::Mwl,
+            now,
+        )?;
+        let before = s.times.get(Prayer::Maghrib).cloned();
+        s.verify_country(&map)?;
+        let check = s.check.as_ref().ok_or("missing check")?;
+        assert_eq!(check.status, CountryStatus::Agreement);
+        assert!(check.ids.iter().any(|id| id == "AE-DU"));
+        assert_eq!(s.calendar(None, None)?.0, "AE");
+        assert_eq!(s.calendar(Some("SG"), None)?.0, "SG");
+        assert_eq!(s.zone.iana_name(), Some("Asia/Dubai"));
+        assert_eq!(s.times.get(Prayer::Maghrib).cloned(), before);
+    }
+    Ok(())
+}
+
+#[test]
+fn verification_never_guesses_an_authority_on_ambiguous_or_missing_evidence() -> Result<()> {
+    let map = Boundaries::from_bytes(include_bytes!("countries.cbx"))?;
+    let resolver = fixture(true)?;
+    for (lat, lon, provider, status) in [
+        (42., -6., Some("AE"), CountryStatus::Conflict),
+        (0., 0., Some("AE"), CountryStatus::NoLandMatch),
+        (32., 35., Some("PS"), CountryStatus::PolicyReview),
+        (48., 2., Some("FR"), CountryStatus::Agreement), // two countries overlap
+        (25., 55., None, CountryStatus::NoProvider),
+        (25., 55., Some("SG"), CountryStatus::OutsideCoverage),
+        (10., 5., Some("AE"), CountryStatus::Conflict), // subdivision only
+    ] {
+        let mut fix = resolver
+            .lookup_ip_with_zone("192.0.2.1".parse()?)?
+            .ok_or("fixture")?;
+        fix.fix.point.latitude = lat;
+        fix.fix.point.longitude = lon;
+        fix.fix.country_code = provider.map(str::to_owned);
+        let mut s = schedule(
+            Some(fix),
+            Some("Asia/Dubai"),
+            false,
+            Method::Mwl,
+            "2026-03-19T16:00:00Z".parse()?,
+        )?;
+        s.verify_country(&map)?;
+        let check = s.check.as_ref().ok_or("missing evidence")?;
+        assert_eq!(check.status, status);
+        assert_eq!(check.verified, None);
+        assert_eq!(s.country.as_deref(), provider);
+        assert!(
+            s.calendar(None, None)
+                .is_err_and(|e| e.to_string().contains("--authority"))
+        );
+        assert_eq!(s.calendar(Some("AE"), None)?.0, "AE");
+        assert_eq!(s.calendar(Some("tabular"), None)?.0, "tabular");
+    }
+    Ok(())
+}

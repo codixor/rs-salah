@@ -4,6 +4,9 @@
 
 mod astro;
 mod coords;
+/// Offline country pack reader, comparison status and selection policies.
+#[cfg(feature = "country-verification")]
+pub use rs_boundaries as boundaries;
 pub mod crescent;
 mod error;
 mod high_latitude;

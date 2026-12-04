@@ -16,6 +16,7 @@ exclude = ["docs/", ".github/", "tests/*.proptest-regressions"]
 all-features = true
 
 [features]
+country-verification = ["dep:rs-boundaries"]
 hijri-pack = ["dep:lz4_flex", "dep:crc32fast"]
 hijri-install = ["hijri-pack", "dep:tempfile", "dep:zstd", "dep:sha2"]
 
@@ -25,6 +26,7 @@ path = "src/bin/hijri-pack.rs"
 required-features = ["hijri-install"]
 
 [dependencies]
+rs-boundaries = { version = "0.4.0", default-features = false, optional = true }
 jiff = "1"
 lz4_flex = { version = "0.13.2", default-features = false, features = ["std", "safe-encode", "safe-decode"], optional = true }
 crc32fast = { version = "1.5", optional = true }
@@ -37,7 +39,8 @@ unwrap_used = "deny"
 expect_used = "deny"
 
 [dev-dependencies]
-rs-geoip = { version = "0.5.0", default-features = false, features = ["city"] }
+rs-boundaries = { version = "0.4.0", default-features = false }
+rs-geoip = { version = "0.6.0", default-features = false, features = ["city"] }
 proptest = "1.11.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
