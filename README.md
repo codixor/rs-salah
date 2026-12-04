@@ -126,8 +126,8 @@ See the [government and community source directory](https://github.com/codixor/r
 
 ### Offline Hijri database
 
-Download [the 0.3.0 database and checksums](https://github.com/codixor/rs-salah/releases/tag/v0.3.0).
-The reviewed TSV remains the editable source. CI and version tags build a
+Download [the earlier 0.3.0 database and checksums](https://github.com/codixor/rs-salah/releases/tag/v0.3.0).
+Build from this checkout for the [expanded Arab records and coverage by month](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md#arab-league-coverage). The reviewed TSV remains the editable source. CI and version tags build a
 `hijri-calendar` workflow artifact containing `hijri.bin`, `hijri.bin.zst` and
 `SHA256SUMS`. The same builder accepts a trusted replacement TSV. Use a fresh
 output directory for each build.
@@ -273,6 +273,12 @@ For example, `AE` alone cannot choose between `dubai` and `emirates`.
 ### Show Hijri dates with local prayers
 
 Add `--hijri` to suggest the exact two-letter country authority from the IP lookup.
+If only scoped IDs exist, the example lists them and waits for an explicit
+choice on the next invocation. Use `--authority IQ-SUNNI`, `--authority LB-DAR`,
+`--authority LY-COUNCIL` or `--authority YE-ADEN` when appropriate. Applications
+can list the choices in a bundled or replacement snapshot with
+`HijriCalendar::authorities_for_country(country, bytes)`.
+
 The example uses the same coordinates and IANA zone for local sunset. It shows
 the daytime Hijri date, whether that daytime is in Ramadan, and the annual
 observances with their month evidence. After sunset it also shows the new Hijri date and the

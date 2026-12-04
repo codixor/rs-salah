@@ -303,3 +303,33 @@ fn mawlid_option_is_explicit_and_independent_of_the_country() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn geoip_lists_scoped_choices_without_selecting_a_community() -> Result<()> {
+    let fix = fixture(true)?.lookup_ip_with_zone("192.0.2.1".parse()?)?;
+    let mut s = schedule(
+        fix,
+        None,
+        false,
+        Method::Mwl,
+        "2026-03-19T16:00:00Z".parse()?,
+    )?;
+    for (country, id) in [
+        ("LB", "LB-DAR"),
+        ("IQ", "IQ-SUNNI"),
+        ("LY", "LY-COUNCIL"),
+        ("YE", "YE-ADEN"),
+    ] {
+        s.country = Some(country.into());
+        let message = s
+            .calendar(None, None)
+            .err()
+            .ok_or("implicit choice")?
+            .to_string();
+        assert!(message.contains(id) && message.contains("--authority"));
+        assert_eq!(s.calendar(Some(id), None)?.0, id);
+    }
+    s.country = Some("KW".into());
+    assert_eq!(s.calendar(None, None)?.0, "KW");
+    Ok(())
+}
