@@ -12,7 +12,7 @@ built on [`jiff`](https://crates.io/crates/jiff).
 - High-latitude rules, polar day and night handling, and the Moonsighting
   Committee's seasonal twilight.
 - Qibla bearing and great-circle distance.
-- Hijri conversion, local sunset rollover and authority-specific Ramadan and Eid dates.
+- Hijri conversion, local sunset rollover and authority-specific Ramadan, Eid and other observance dates.
 - One dependency (`jiff`), `#![forbid(unsafe_code)]`, MSRV 1.85. Development and CI use Rust 1.100.0
   with the committed `Cargo.lock`.
 
@@ -124,6 +124,52 @@ Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path
 
 See the [government and community source directory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md), [machine-readable inventory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.csv) and [month records](https://github.com/codixor/rs-salah/blob/main/data/hijri.tsv).
 
+### Islamic observances and the Prophet's birthday
+
+Both examples show the selected Hijri year's observances. They default to Mawlid
+on 12 Rabi al-Awwal. Pass `--mawlid 17` for the 17th or `--mawlid off` to omit it.
+Choose this convention separately from the country or moon-sighting authority.
+For example, [Singapore MUIS](https://www.muis.gov.sg/resources/islamic-calendar/)
+uses the 12th and [IMAM-US](https://imam-us.org/birth-anniversary-of-prophet-muhammad-pbuhhp-imam-jafar-al-sadiq-p-1445-a-h)
+observes the 17th.
+
+```sh
+cargo run --example hijri -- AE 2026-08-25
+cargo run --example hijri -- AE 2026-08-30 --mawlid 17
+```
+
+| Hijri month | Observances in the examples |
+|---|---|
+| Muharram | Islamic New Year (1), Tasu'a (9), Ashura (10) |
+| Rabi al-Awwal | Mawlid (12 or 17) |
+| Rajab | Isra and Mi'raj (27) |
+| Sha'ban | Mid-Sha'ban (15) |
+| Ramadan | First fasting day (1), Nuzul al-Quran in some communities (17), 27th night |
+| Shawwal | Eid al-Fitr (1) |
+| Dhu al-Hijjah | Tarwiyah (8), Arafah (9), Eid al-Adha (10), Tashriq (11 through 13) |
+
+Each row gives the Gregorian daytime. A night begins at the preceding sunset.
+The 27th night is one possible Laylat al-Qadr. [Dar al-Ifta](https://www.dar-alifta.org/en/article/details/261/the-night-of-power-happy-is-the-one-who-will-be-rewarded)
+explains the tradition of seeking it during the last ten nights. Observance
+varies by community. For pilgrimage in Mecca, use the Saudi month decision.
+An announced month establishes the date under the chosen convention. Check
+local government notices separately for public holidays and days off.
+
+```rust
+use rs_salah::hijri::{HijriCalendar, MawlidDate, Observance};
+
+let calendar = HijriCalendar::bundled("AE")?;
+let choice = MawlidDate::Twelfth;
+let birthday = calendar.observance(1448, Observance::Mawlid(choice))?;
+assert_eq!(birthday.gregorian.to_string(), "2026-08-25");
+assert_eq!(birthday.observance(Some(choice)), Some(Observance::Mawlid(choice)));
+assert_eq!(Observance::annual(Some(choice)).count(), 16);
+# Ok::<(), rs_salah::hijri::CalendarError>(())
+```
+
+Use `HijriCalendar::at` for the local sunset boundary and inspect
+`HijriDate::basis` for the underlying month evidence.
+
 ### Crescent visibility and official updates
 
 Use an explicit observation site and criterion for missing months. Both models are available for every suitable evening. The calendar keeps recorded decisions and published timetables ahead of projections.
@@ -189,8 +235,8 @@ For example, `AE` alone cannot choose between `dubai` and `emirates`.
 
 Add `--hijri` to suggest the exact two-letter country authority from the IP lookup.
 The example uses the same coordinates and IANA zone for local sunset. It shows
-the daytime Hijri date, whether that daytime is in Ramadan, and both Eid dates
-with their evidence. After sunset it also shows the new Hijri date and the
+the daytime Hijri date, whether that daytime is in Ramadan, and the annual
+observances with their month evidence. After sunset it also shows the new Hijri date and the
 Gregorian daytime that follows. Estimates and published timetables can change.
 
 For example, at 20:00 in Dubai on 19 March 2026, the daytime was 30 Ramadan.
@@ -203,7 +249,8 @@ cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.
 - Omit `--at` to use the current instant.
 - Use `--authority SG` to follow Singapore's decisions while keeping the same location and prayer method.
 - Use `--calendar trusted-months.tsv` to replace the bundled data with a verified local snapshot. There is no automatic download.
-- Either option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
+- Use `--mawlid 12`, `--mawlid 17` or `--mawlid off` to select the birthday convention.
+- Any calendar option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
 
 IP locations are approximate. Confirm the authority and location before relying on a sunset boundary.
 A zone override never chooses an authority. The example leaves prayer settings unchanged,

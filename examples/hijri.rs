@@ -1,21 +1,24 @@
-//! Look up a local daytime and both Eid dates from the bundle or a replacement TSV.
+//! Look up a local daytime and annual observances from the bundle or a replacement TSV.
 #[path = "common/calendar.rs"]
 mod calendar;
-use calendar::show;
-use rs_salah::hijri::Eid;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
-    let usage = "usage: hijri AUTHORITY YYYY-MM-DD [trusted-months.tsv]";
+    let usage = "usage: hijri AUTHORITY YYYY-MM-DD [trusted-months.tsv] [--mawlid 12|17|off]";
     let id = args.next().ok_or(usage)?;
     let day = args.next().ok_or(usage)?.parse()?;
-    let calendar = calendar::load(&id, args.next().as_deref())?;
-    if args.next().is_some() {
-        return Err(usage.into());
+    let mut path = None;
+    let mut mawlid = None;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--mawlid" if mawlid.is_none() => mawlid = Some(args.next().ok_or(usage)?),
+            value if !value.starts_with("--") && path.is_none() => path = Some(arg),
+            _ => return Err(usage.into()),
+        }
     }
+    let mawlid = calendar::mawlid(mawlid.as_deref())?;
+    let calendar = calendar::load(&id, path.as_deref())?;
     let d = calendar.on(day)?;
-    show("Daytime", d);
-    show("Eid al-Fitr", calendar.eid(d.year, Eid::Fitr)?);
-    show("Eid al-Adha", calendar.eid(d.year, Eid::Adha)?);
-    Ok(())
+    calendar::show("Daytime", d);
+    calendar::show_year(&calendar, d, mawlid)
 }

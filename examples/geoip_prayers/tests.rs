@@ -4,6 +4,7 @@ use rs_geoip::ip_city_pack::{
     CityTimeZones, Ipv6CityRange, PACKED_IP_CITY_DB_VERSION, PackedCityRecord, PackedIpCityDb,
     PackedRangeRecord, PagedPackedIpCityDb,
 };
+use rs_salah::hijri::Eid;
 use std::net::Ipv4Addr;
 
 fn fixture(with_zones: bool) -> Result<GeoIpResolver> {
@@ -272,5 +273,33 @@ fn supplied_snapshot_replaces_bundled_country_decision() -> Result<()> {
     std::fs::remove_file(&path)?;
     let (_, cal) = result?;
     assert_eq!(cal.eid(1447, Eid::Fitr)?.gregorian, date(2026, 3, 21));
+    Ok(())
+}
+
+#[test]
+fn mawlid_option_is_explicit_and_independent_of_the_country() -> Result<()> {
+    assert_eq!(calendar::mawlid(None)?, Some(MawlidDate::Twelfth));
+    assert_eq!(calendar::mawlid(Some("12"))?, Some(MawlidDate::Twelfth));
+    assert_eq!(calendar::mawlid(Some("17"))?, Some(MawlidDate::Seventeenth));
+    assert_eq!(calendar::mawlid(Some("off"))?, None);
+    assert!(calendar::mawlid(Some("13")).is_err());
+    let resolver = fixture(true)?;
+    let now = "2026-08-24T16:00:00Z".parse()?;
+    for ip in ["192.0.2.1", "2001:db8::42"] {
+        let s = schedule(
+            resolver.lookup_ip_with_zone(ip.parse()?)?,
+            None,
+            false,
+            Method::Mwl,
+            now,
+        )?;
+        let (_, cal) = s.calendar(None, None)?;
+        let current = cal.at(now, &s.coords, &s.zone)?;
+        assert_eq!(
+            current.observance(calendar::mawlid(None)?),
+            Some(rs_salah::hijri::Observance::Mawlid(MawlidDate::Twelfth))
+        );
+        assert_eq!(current.observance(calendar::mawlid(Some("17"))?), None);
+    }
     Ok(())
 }

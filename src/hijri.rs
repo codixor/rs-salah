@@ -4,6 +4,9 @@
 //! preceding local sunset. Select an authority explicitly. A time zone alone
 //! cannot identify whose announcement a community follows.
 
+mod observance;
+pub use observance::{MawlidDate, Observance};
+
 use crate::{
     Coordinates, Error,
     crescent::{Criterion, Evening, forecast},
@@ -146,11 +149,9 @@ impl HijriDate<'_> {
     /// The festival starting on this date, if any. Check the basis for confirmation.
     #[must_use]
     pub fn eid(self) -> Option<Eid> {
-        match (self.month, self.day) {
-            (10, 1) => Some(Eid::Fitr),
-            (12, 10) => Some(Eid::Adha),
-            _ => None,
-        }
+        [Eid::Fitr, Eid::Adha]
+            .into_iter()
+            .find(|&eid| Observance::Eid(eid).month_day() == (self.month, self.day))
     }
 }
 
@@ -432,10 +433,7 @@ impl HijriCalendar {
 
     /// Local Eid daytime, including estimates. Adha uses this authority's month.
     pub fn eid(&self, year: i16, eid: Eid) -> Result<HijriDate<'_>, CalendarError> {
-        match eid {
-            Eid::Fitr => self.gregorian(year, 10, 1),
-            Eid::Adha => self.gregorian(year, 12, 10),
-        }
+        self.observance(year, Observance::Eid(eid))
     }
 
     /// Only return an Eid date backed by a recorded decision for that month.

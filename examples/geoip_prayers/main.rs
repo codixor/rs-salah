@@ -5,13 +5,13 @@
 mod calendar;
 use jiff::{Timestamp, tz::TimeZone};
 use rs_geoip::{GeoFixWithZone, GeoIpResolver};
-use rs_salah::hijri::{Eid, HijriCalendar};
+use rs_salah::hijri::{HijriCalendar, MawlidDate};
 use rs_salah::{Coordinates, Method, Params, Prayer, PrayerTimes};
 use std::{env, error::Error, net::IpAddr};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <trusted.tsv>]";
+const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--authority <id|tabular>] [--calendar <trusted.tsv>] [--mawlid 12|17|off]";
 
 fn named_zone(name: &str) -> Result<TimeZone> {
     let tz = TimeZone::get(name)?;
@@ -78,6 +78,7 @@ impl Schedule {
         now: Timestamp,
         authority: Option<&str>,
         path: Option<&str>,
+        mawlid: Option<MawlidDate>,
     ) -> Result<()> {
         let (id, calendar) = self.calendar(authority, path)?;
         let current = calendar.at(now, &self.coords, &self.zone)?;
@@ -93,9 +94,7 @@ impl Schedule {
         if current.gregorian != daytime.gregorian {
             calendar::show("Now after sunset (corresponding daytime)", current);
         }
-        calendar::show("Eid al-Fitr", calendar.eid(current.year, Eid::Fitr)?);
-        calendar::show("Eid al-Adha", calendar.eid(current.year, Eid::Adha)?);
-        Ok(())
+        calendar::show_year(&calendar, current, mawlid)
     }
 }
 
@@ -136,11 +135,13 @@ fn main() -> Result<()> {
     let mut authority = None;
     let mut calendar = None;
     let mut at = None;
+    let mut mawlid = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--hijri" if !hijri => hijri = true,
             "--authority" if authority.is_none() => authority = Some(args.next().ok_or(USAGE)?),
             "--calendar" if calendar.is_none() => calendar = Some(args.next().ok_or(USAGE)?),
+            "--mawlid" if mawlid.is_none() => mawlid = Some(args.next().ok_or(USAGE)?),
             "--at" if at.is_none() => at = Some(args.next().ok_or(USAGE)?.parse::<Timestamp>()?),
             "--zone" if explicit.is_none() => explicit = Some(args.next().ok_or(USAGE)?),
             "--local" if !local => local = true,
@@ -148,6 +149,8 @@ fn main() -> Result<()> {
             _ => return Err(USAGE.into()),
         }
     }
+    let show_hijri = hijri || authority.is_some() || calendar.is_some() || mawlid.is_some();
+    let mawlid = calendar::mawlid(mawlid.as_deref())?;
     let resolver = if flat {
         GeoIpResolver::from_flat_packed_file(pack)?
     } else {
@@ -176,8 +179,8 @@ fn main() -> Result<()> {
             None => println!("{prayer:?} unavailable ({:?})", times.status(prayer)),
         }
     }
-    if hijri || authority.is_some() || calendar.is_some() {
-        schedule.show_hijri(now, authority.as_deref(), calendar.as_deref())?;
+    if show_hijri {
+        schedule.show_hijri(now, authority.as_deref(), calendar.as_deref(), mawlid)?;
     }
     Ok(())
 }

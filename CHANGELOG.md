@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add annual Islamic observances, selectable Mawlid dates and night labels to the Hijri and GeoIP examples.
+
 - Show sunset-aware Hijri dates, Ramadan and both Eids alongside GeoIP prayers with `--hijri`. Allow explicit authority, local calendar file and instant overrides.
 
 - Update the library and GeoIP example lockfiles to pin-project-lite 0.2.19 after the 0.2.18 yank.

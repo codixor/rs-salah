@@ -1,4 +1,4 @@
-use rs_salah::hijri::{Basis, CalendarError, HijriCalendar, HijriDate};
+use rs_salah::hijri::{Basis, CalendarError, HijriCalendar, HijriDate, MawlidDate, Observance};
 use std::error::Error;
 
 pub fn load(id: &str, path: Option<&str>) -> Result<HijriCalendar, Box<dyn Error>> {
@@ -52,4 +52,55 @@ pub fn show(label: &str, d: HijriDate<'_>) {
             }
         }
     }
+}
+
+pub fn mawlid(value: Option<&str>) -> Result<Option<MawlidDate>, Box<dyn Error>> {
+    match value.unwrap_or("12") {
+        "12" => Ok(Some(MawlidDate::Twelfth)),
+        "17" => Ok(Some(MawlidDate::Seventeenth)),
+        "off" => Ok(None),
+        _ => Err("--mawlid expects 12, 17 or off".into()),
+    }
+}
+
+pub fn show_year(
+    calendar: &HijriCalendar,
+    current: HijriDate<'_>,
+    mawlid: Option<MawlidDate>,
+) -> Result<(), Box<dyn Error>> {
+    if let Some(event) = current.observance(mawlid) {
+        println!("Current observance  {event}");
+    }
+    println!(
+        "Observances for {} AH (local Gregorian daytime)",
+        current.year
+    );
+    println!("Month evidence describes the date. Public days off depend on local announcements.");
+    let mut last_source = None;
+    for event in Observance::annual(mawlid) {
+        let d = calendar.observance(current.year, event)?;
+        let (basis, source) = match d.basis {
+            Basis::Announced { source, .. } => ("announced month", Some(source)),
+            Basis::PublishedCalendar { source, .. } => ("published calendar", Some(source)),
+            Basis::Predicted { .. } => ("visibility prediction", None),
+            Basis::Estimated => ("estimate", None),
+        };
+        let evening = if matches!(
+            event,
+            Observance::IsraMiraj | Observance::MidShaban | Observance::RamadanNight27
+        ) {
+            format!(" (night begins at sunset on {})", d.gregorian.yesterday()?)
+        } else {
+            String::new()
+        };
+        println!(
+            "{}  {:04}-{:02}-{:02} AH  {event}{evening}  [{basis}]",
+            d.gregorian, d.year, d.month, d.day
+        );
+        if let Some(url) = source.filter(|_| source != last_source) {
+            println!("  {url}");
+        }
+        last_source = source;
+    }
+    Ok(())
 }
