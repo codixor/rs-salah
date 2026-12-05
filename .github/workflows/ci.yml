@@ -11,7 +11,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
-# Actions are pinned to commit SHAs (tag in the comment), as in release.yml.
+# Actions are pinned to commit SHAs (tag in the comment), as in verified-release.yml.
 # Cargo.lock is committed; every job builds with --locked.
 
 jobs:

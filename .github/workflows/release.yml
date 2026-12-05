@@ -1,65 +1,13 @@
-name: Release
-
+# Keep this workflow ID disabled in GitHub Actions. Re-enabling it also
+# re-enables historical revisions that predate the release source checks.
+# Only verified-release.yml may publish. Never reuse this path.
+name: Retired release workflow
 on:
-  push:
-    tags: ["v*"]
-
-permissions:
-  contents: read
-
-# Actions are pinned to commit SHAs (tag in the comment).
-# The test job builds and runs third-party code (dev-dependencies) and has no
-# access to the crates.io token. It tests with the committed lockfile and
-# hands that file to the publish job, which verifies the live tag and builds
-# the crate and its runtime dependency (jiff) from that lockfile, and runs no
-# tests.
-
+  workflow_call:
+permissions: {}
 jobs:
-  test:
-    if: github.repository == 'codixor/rs-salah' && !github.event.deleted
-    runs-on: ubuntu-latest
+  retired:
+    if: false
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: python3 -B scripts/verify_release.py
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          toolchain: "1.100.0"
-      - run: cargo test --locked
-      - run: cargo test --locked --all-features
-      - run: cargo run --locked --features hijri-install --bin hijri-pack -- build data/hijri.tsv target/calendar
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hijri-calendar
-          path: target/calendar/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lockfile
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    needs: test
-    runs-on: ubuntu-latest
-    environment: crates-io
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: python3 -B scripts/verify_release.py
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          toolchain: "1.100.0"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: lockfile
-      - run: |
-          python3 -B scripts/verify_release.py
-          cargo publish --locked
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - run: exit 1
