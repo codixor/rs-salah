@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2
 
 - Add optional `hijri-live` calendar refresh with an hourly cache, verified atomic updates, and visible offline fallback. The default API stays offline.
 - Add `hijri-pack update DIR` and `--live-calendar DIR` for both the Hijri and GeoIP prayer examples.
