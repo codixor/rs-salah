@@ -120,7 +120,53 @@ assert!(sg.announced_eid(1448, Eid::Fitr)?.is_none());
 - Existing prayer methods keep their behavior. If your authority changes Isha on the evening a Hijri month begins, inspect `calendar.evening(date)?` and its evidence before assigning `params.ramadan`. The daytime fasting flag can differ that evening.
 - Use `HijriCalendar::tabular()` for estimates without an authority. Unknown authority IDs return an error. The library never silently substitutes another country's ruling.
 
-Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path to replace the bundle. Applications can pass its contents to `HijriCalendar::from_tsv`. No network requests or background updates run inside the crate.
+Run `cargo run --example hijri -- AE 2026-03-20`. Append a trusted snapshot path to replace the bundle. Applications can pass its contents to `HijriCalendar::from_tsv`. These paths and `HijriCalendar::bundled` stay offline.
+
+### Automatic Hijri updates
+
+Enable `hijri-live` to load the calendar from [hijri.zaad.live](https://hijri.zaad.live/hijri.tsv).
+The Worker checks eligible publishers during the last five projected days of
+each lunar month. Coverage varies by authority. Look at the date's `Basis` to
+distinguish official decisions from published calendars and estimates.
+
+```rust
+use rs_salah::hijri::pack::{LiveCalendar, RefreshStatus};
+
+let snapshot = LiveCalendar::load("app-data/hijri");
+match snapshot.status() {
+    RefreshStatus::Cached(err) => eprintln!("Using the previous calendar ({err})"),
+    RefreshStatus::Bundled(err) => eprintln!("Using the bundled calendar ({err})"),
+    _ => {}
+}
+let calendar = snapshot.calendar("AE")?;
+let fitr = calendar.gregorian(1448, 10, 1)?;
+println!("{} {:?}", fitr.gregorian, fitr.basis);
+# Ok::<(), rs_salah::hijri::CalendarError>(())
+```
+
+Call `load` on startup, on resume or from an hourly timer on a blocking thread.
+Reuse the returned snapshot across authorities. Each call validates the local
+pack. A successful check keeps it fresh for one hour across app restarts.
+Reloading picks up corrections. Already opened calendars stay unchanged.
+The library starts no background service.
+
+When due, the client fetches [SHA256SUMS](https://hijri.zaad.live/SHA256SUMS).
+If the installed digest matches, it updates the check time and skips the pack
+download. Otherwise it verifies the compressed and installed SHA-256 hashes,
+checks the full calendar and atomically replaces `hijri.bin`. The archive
+stays in memory. Use an application-owned directory and serialize updates.
+HTTPS with the system trust store authenticates the Worker. The checksums
+come from the same origin. Requests refuse redirects and time out after ten
+seconds each. Linux builds need OpenSSL development headers and pkg-config.
+
+```sh
+cargo run --locked --features hijri-live --example hijri -- AE 2026-03-20 --live-calendar app-data/hijri
+cargo run --locked --features hijri-live --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl --live-calendar app-data/hijri
+cargo run --locked --features hijri-live --bin hijri-pack -- update app-data/hijri
+```
+
+The last command forces an immediate check and exits with an error if it
+fails. This is useful for scheduled jobs that must detect a failed refresh.
 
 See the [government and community source directory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md), [machine-readable inventory](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.csv) and [month records](https://github.com/codixor/rs-salah/blob/main/data/hijri.tsv).
 
@@ -333,7 +379,7 @@ cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.
 
 - Omit `--at` to use the current instant.
 - Use `--authority SG` to follow Singapore's decisions while keeping the same location and prayer method.
-- Use `--calendar trusted-months.tsv` or, with `--features hijri-pack` on Cargo, `--calendar hijri.bin` to replace the bundled data with a verified local snapshot. There is no automatic download.
+- Use `--calendar trusted-months.tsv` or, with `--features hijri-pack` on Cargo, `--calendar hijri.bin` for an offline snapshot. To check for updates automatically, enable `hijri-live` and pass `--live-calendar DIR` instead.
 - Use `--mawlid 12`, `--mawlid 17` or `--mawlid off` to select the birthday convention.
 - Any calendar option enables Hijri output. If the suggested authority has no records, choose a supported authority or use `--authority tabular` for estimates.
 

@@ -7,6 +7,14 @@ use std::{env, error::Error, fs, path::Path};
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     match args.as_slice() {
+        #[cfg(feature = "hijri-live")]
+        [cmd, dir] if cmd == "update" => {
+            let changed = rs_salah::hijri::pack::LiveCalendar::refresh(dir)?;
+            let action = if changed { "Installed" } else { "Already current" };
+            println!("{action} {}", Path::new(dir).join("hijri.bin").display());
+        }
+        #[cfg(not(feature = "hijri-live"))]
+        [cmd, _] if cmd == "update" => return Err("update requires the hijri-live feature".into()),
         [cmd, input, output] if cmd == "build" => {
             let bin = encode(&fs::read_to_string(input)?)?;
             let download = compress_download(&bin)?;
@@ -31,7 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             println!("Installed {}", install_zstd(input, digest)?.display());
         }
-        _ => return Err("usage: hijri-pack build <snapshot.tsv> <new-directory> | install <hijri.bin.zst> <download-sha256>".into()),
+        _ => return Err("usage: hijri-pack build <snapshot.tsv> <new-directory> | install <hijri.bin.zst> <download-sha256> | update <cache-directory>".into()),
     }
     Ok(())
 }

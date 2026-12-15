@@ -243,11 +243,14 @@ fn no_implicit_country_or_tabular_fallback() -> Result<()> {
     }
     let (_, cal) = s.calendar(Some("tabular"), None)?;
     assert!(cal.announced_eid(1447, Eid::Fitr)?.is_none());
-    assert!(s.calendar(Some("tabular"), Some("ignored.tsv")).is_err());
-    assert!(
-        s.calendar(Some("AE"), Some("nonexistent-calendar.tsv"))
-            .is_err()
-    );
+    let file = calendar::Input::File("ignored.tsv".into());
+    assert!(s.calendar(Some("tabular"), Some(&file)).is_err());
+    let live = calendar::Input::Live("unused".into());
+    assert!(s.calendar(Some("tabular"), Some(&live)).is_err());
+    #[cfg(not(feature = "hijri-live"))]
+    assert!(s.calendar(Some("AE"), Some(&live)).is_err());
+    let missing = calendar::Input::File("nonexistent-calendar.tsv".into());
+    assert!(s.calendar(Some("AE"), Some(&missing)).is_err());
     Ok(())
 }
 
@@ -269,7 +272,8 @@ fn supplied_snapshot_replaces_bundled_country_decision() -> Result<()> {
         "AE\t1447\t10\t2026-03-21\tdecision\thttps://example.org/fixture"
     )?;
     drop(file);
-    let result = s.calendar(None, Some(path.to_str().ok_or("non-UTF8 temp path")?));
+    let input = calendar::Input::File(path.to_str().ok_or("non-UTF8 temp path")?.to_owned());
+    let result = s.calendar(None, Some(&input));
     std::fs::remove_file(&path)?;
     let (_, cal) = result?;
     assert_eq!(cal.eid(1447, Eid::Fitr)?.gregorian, date(2026, 3, 21));

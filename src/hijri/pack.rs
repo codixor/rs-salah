@@ -16,6 +16,11 @@ mod install;
 #[cfg(feature = "hijri-install")]
 pub use install::{compress_download, install_zstd};
 
+#[cfg(feature = "hijri-live")]
+mod live;
+#[cfg(feature = "hijri-live")]
+pub use live::{LiveCalendar, RefreshStatus};
+
 const MAGIC: &[u8; 8] = b"RSHJ\0\x01\0\0";
 const MAX_RAW: usize = 8 * 1024 * 1024;
 #[cfg(feature = "hijri-install")]

@@ -5,6 +5,9 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 
+[features]
+hijri-live = ["rs-salah/hijri-live"]
+
 [[bin]]
 name = "rs-salah-geoip-example"
 path = "../geoip_prayers/main.rs"
