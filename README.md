@@ -129,7 +129,9 @@ The Worker checks eligible publishers during the last five projected days of
 each lunar month. Coverage varies by authority. Look at the date's `Basis` to
 distinguish official decisions from published calendars and estimates.
 
-```rust
+```rust,no_run
+# #[cfg(feature = "hijri-live")]
+# {
 use rs_salah::hijri::pack::{LiveCalendar, RefreshStatus};
 
 let snapshot = LiveCalendar::load("app-data/hijri");
@@ -141,6 +143,7 @@ match snapshot.status() {
 let calendar = snapshot.calendar("AE")?;
 let fitr = calendar.gregorian(1448, 10, 1)?;
 println!("{} {:?}", fitr.gregorian, fitr.basis);
+# }
 # Ok::<(), rs_salah::hijri::CalendarError>(())
 ```
 
