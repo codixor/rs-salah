@@ -1,6 +1,6 @@
 [package]
 name = "rs-salah"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Prayer times, qibla and related calculations built on jiff"
@@ -19,6 +19,7 @@ all-features = true
 country-verification = ["dep:rs-boundaries"]
 hijri-pack = ["dep:lz4_flex", "dep:crc32fast"]
 hijri-install = ["hijri-pack", "dep:tempfile", "dep:zstd", "dep:sha2"]
+hijri-live = ["hijri-install", "dep:ureq"]
 
 [[bin]]
 name = "hijri-pack"
@@ -33,6 +34,7 @@ crc32fast = { version = "1.5", optional = true }
 tempfile = { version = "3", optional = true }
 zstd = { version = "0.14.5", default-features = false, optional = true }
 sha2 = { version = "0.10", optional = true }
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default"], optional = true }
 
 [lints.clippy]
 unwrap_used = "deny"

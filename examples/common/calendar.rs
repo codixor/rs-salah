@@ -1,17 +1,38 @@
 use rs_salah::hijri::{Basis, CalendarError, HijriCalendar, HijriDate, MawlidDate, Observance};
 use std::error::Error;
 
-pub fn load(id: &str, path: Option<&str>) -> Result<HijriCalendar, Box<dyn Error>> {
+pub enum Input {
+    File(String),
+    Live(String),
+}
+
+pub fn load(id: &str, input: Option<&Input>) -> Result<HijriCalendar, Box<dyn Error>> {
     if id == "tabular" {
-        if path.is_some() {
+        if input.is_some() {
             return Err("choose an authority to use a calendar file".into());
         }
         return Ok(HijriCalendar::tabular());
     }
-    let file = path.map(std::fs::read).transpose()?;
-    let data = file
-        .as_deref()
-        .unwrap_or(rs_salah::hijri::ANNOUNCEMENTS.as_bytes());
+    let file;
+    #[cfg(feature = "hijri-live")]
+    let live;
+    let data = match input {
+        None => rs_salah::hijri::ANNOUNCEMENTS.as_bytes(),
+        Some(Input::File(path)) => {
+            file = std::fs::read(path)?;
+            &file
+        }
+        Some(Input::Live(dir)) => {
+            #[cfg(not(feature = "hijri-live"))]
+            return Err(format!("--live-calendar {dir} requires the hijri-live feature").into());
+            #[cfg(feature = "hijri-live")]
+            {
+                live = rs_salah::hijri::pack::LiveCalendar::load(dir);
+                eprintln!("Hijri refresh {:?}", live.status());
+                live.as_bytes()
+            }
+        }
+    };
     match HijriCalendar::from_snapshot(id, data) {
         Err(CalendarError::UnknownAuthority) => {
             let choices = HijriCalendar::authorities_for_country(id, data)?;

@@ -21,7 +21,7 @@ pub fn compress_download(bin: &[u8]) -> io::Result<Vec<u8>> {
     encoder.finish()
 }
 
-fn bounded(input: impl Read) -> io::Result<Vec<u8>> {
+pub(super) fn bounded(input: impl Read) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     input.take(MAX_FILE as u64 + 1).read_to_end(&mut bytes)?;
     if bytes.len() > MAX_FILE {
@@ -43,20 +43,30 @@ pub fn install_zstd(path: impl AsRef<Path>, expected: [u8; 32]) -> io::Result<Pa
         return Err(invalid("expected a .bin.zst download"));
     }
     let archive = bounded(File::open(path)?)?;
-    if Sha256::digest(&archive)[..] != expected {
+    let bin = unpack(&archive, expected)?;
+    replace(&target, &bin)?;
+    fs::remove_file(path)?;
+    Ok(target)
+}
+
+pub(super) fn unpack(archive: &[u8], expected: [u8; 32]) -> io::Result<Vec<u8>> {
+    if archive.len() > MAX_FILE || Sha256::digest(archive)[..] != expected {
         return Err(invalid("Hijri download SHA-256 mismatch"));
     }
-    let mut reader = zstd::Decoder::with_buffer(archive.as_slice())?.single_frame();
+    let mut reader = zstd::Decoder::with_buffer(archive)?.single_frame();
     reader.window_log_max(24)?;
     let bin = bounded(&mut reader)?;
     if !reader.finish().is_empty() {
         return Err(invalid("trailing Zstandard data"));
     }
     decode(&bin).map_err(invalid)?;
-    let mut file = NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
-    file.write_all(&bin)?;
+    Ok(bin)
+}
+
+pub(super) fn replace(target: &Path, bin: &[u8]) -> io::Result<()> {
+    let mut file = NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))?;
+    file.write_all(bin)?;
     file.as_file().sync_all()?;
-    file.persist(&target).map_err(|e| e.error)?;
-    fs::remove_file(path)?;
-    Ok(target)
+    file.persist(target).map_err(|e| e.error)?;
+    Ok(())
 }

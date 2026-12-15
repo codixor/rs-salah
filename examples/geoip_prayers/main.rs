@@ -12,7 +12,7 @@ use std::{env, error::Error, net::IpAddr};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--boundaries <pack.bin>] [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--ramadan-isha] [--authority <id|tabular>] [--calendar <snapshot.tsv|snapshot.bin>] [--mawlid 12|17|off]";
+const USAGE: &str = "usage: rs-salah-geoip-example <city-pack> <ip> <method-id> [--boundaries <pack.bin>] [--zone <IANA-name>] [--local] [--flat] [--at <RFC3339>] [--hijri] [--ramadan-isha] [--authority <id|tabular>] [--calendar <snapshot.tsv|snapshot.bin> | --live-calendar DIR] [--mawlid 12|17|off]";
 
 fn named_zone(name: &str) -> Result<TimeZone> {
     let tz = TimeZone::get(name)?;
@@ -77,7 +77,7 @@ impl Schedule {
     fn calendar(
         &self,
         authority: Option<&str>,
-        path: Option<&str>,
+        path: Option<&calendar::Input>,
     ) -> Result<(String, HijriCalendar)> {
         let id=match (authority,self.check.as_ref()){
             (Some(id),_)=>id,
@@ -204,7 +204,12 @@ fn main() -> Result<()> {
             "--hijri" if !hijri => hijri = true,
             "--ramadan-isha" if !ramadan_isha => ramadan_isha = true,
             "--authority" if authority.is_none() => authority = Some(args.next().ok_or(USAGE)?),
-            "--calendar" if calendar.is_none() => calendar = Some(args.next().ok_or(USAGE)?),
+            "--calendar" if calendar.is_none() => {
+                calendar = Some(calendar::Input::File(args.next().ok_or(USAGE)?))
+            }
+            "--live-calendar" if calendar.is_none() => {
+                calendar = Some(calendar::Input::Live(args.next().ok_or(USAGE)?))
+            }
             "--mawlid" if mawlid.is_none() => mawlid = Some(args.next().ok_or(USAGE)?),
             "--at" if at.is_none() => at = Some(args.next().ok_or(USAGE)?.parse::<Timestamp>()?),
             "--zone" if explicit.is_none() => explicit = Some(args.next().ok_or(USAGE)?),
@@ -240,7 +245,7 @@ fn main() -> Result<()> {
     // Only the evening adjustment needs a calendar before printing prayers.
     let mut selected = None;
     if ramadan_isha {
-        let (id, cal) = schedule.calendar(authority.as_deref(), calendar.as_deref())?;
+        let (id, cal) = schedule.calendar(authority.as_deref(), calendar.as_ref())?;
         let evening = schedule.apply_evening_rule(method, &cal)?;
         println!(
             "Isha uses {id} at sunset. Ramadan interval active = {}",
@@ -276,7 +281,7 @@ fn main() -> Result<()> {
     if show_hijri {
         let (id, cal) = match selected {
             Some(selected) => selected,
-            None => schedule.calendar(authority.as_deref(), calendar.as_deref())?,
+            None => schedule.calendar(authority.as_deref(), calendar.as_ref())?,
         };
         schedule.show_hijri(now, &id, &cal, authority.is_some(), mawlid)?;
     }
