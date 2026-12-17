@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- Enable the optional `parallel` feature for ordered prayer schedules and Yallop and Odeh crescent forecasts across dates and cities.
+- Add `HijriCalendar::from_pack_file` under the separate native `hijri-mmap` feature. It uses rs-mmap 0.4.2 with a bounded snapshot and validates the entire pack.
+- Update both the GeoIP prayer example and the test dependency to rs-geoip 0.6.2. The default library still depends only on Jiff.
+
 ## 0.4.2
 
 - Add optional `hijri-live` calendar refresh with an hourly cache, verified atomic updates, and visible offline fallback. The default API stays offline.
