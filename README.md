@@ -131,6 +131,12 @@ midpoint from sunset to the next Fajr.
 
 ## Hijri dates, Ramadan and Eid
 
+At sunset, `HijriCalendar::at` uses the next existing local daytime. If a
+date-line change skips a civil day, its label is skipped at sunset and
+midnight does not cause another change. Use `evening_in(date, &zone)` for
+the same label when setting a Ramadan interval. The zone-free `evening`
+method uses ordinary Gregorian day arithmetic.
+
 Choose the authority your community follows. A country code from rs-geoip can suggest one, but a time zone alone cannot choose it. Reuse the calendar across lookups. The bundled data is a **partial snapshot**. A later trusted TSV can be loaded without rebuilding the app.
 
 ```rust

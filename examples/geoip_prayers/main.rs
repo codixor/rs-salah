@@ -103,7 +103,7 @@ impl Schedule {
         calendar: &'a HijriCalendar,
     ) -> Result<rs_salah::hijri::HijriDate<'a>> {
         let date = self.times.date();
-        let evening = calendar.evening(date)?;
+        let evening = calendar.evening_in(date, &self.zone)?;
         let mut params = Params::new(method);
         if !has_ramadan_interval(method) {
             return Err("--ramadan-isha requires a method with a Ramadan interval (makkah)".into());
