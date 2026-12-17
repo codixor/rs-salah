@@ -178,3 +178,38 @@ fn independent_v1_record_and_invalid_unselected_authority() {
         HijriCalendar::from_pack("AE", &frame(&[raw.as_slice(), &other, &other].concat())).is_err()
     );
 }
+
+#[test]
+#[cfg(all(feature = "hijri-mmap", not(target_arch = "wasm32")))]
+fn pack_file_is_bounded_validated_and_independent_of_replacement() {
+    use std::{fs, io::ErrorKind};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("calendar.bin");
+    let open = || HijriCalendar::from_pack_file("ae", &path);
+    assert_eq!(open().err().unwrap().kind(), ErrorKind::NotFound);
+    let mut bin = pack::encode(ROW).unwrap();
+    fs::write(&path, &bin).unwrap();
+    let calendar = open().unwrap();
+    let expected = HijriCalendar::from_pack("ae", &bin).unwrap();
+    let err = HijriCalendar::from_pack_file("missing", &path)
+        .err()
+        .unwrap();
+    assert_eq!(
+        err.get_ref().unwrap().downcast_ref::<CalendarError>(),
+        Some(&CalendarError::UnknownAuthority)
+    );
+    bin[16] ^= 1;
+    fs::write(&path, &bin).unwrap();
+    assert_eq!(open().err().unwrap().kind(), ErrorKind::InvalidData);
+    fs::write(&path, []).unwrap();
+    assert_eq!(open().err().unwrap().kind(), ErrorKind::InvalidData);
+    fs::File::create(&path)
+        .unwrap()
+        .set_len(10 * 1024 * 1024 + 1)
+        .unwrap();
+    assert_eq!(open().err().unwrap().kind(), ErrorKind::InvalidData);
+    assert_eq!(
+        calendar.gregorian(1447, 10, 1),
+        expected.gregorian(1447, 10, 1)
+    );
+}

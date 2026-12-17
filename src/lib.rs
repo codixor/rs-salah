@@ -13,6 +13,8 @@ mod high_latitude;
 pub mod hijri;
 mod method;
 mod moonsighting;
+#[cfg(feature = "parallel")]
+pub mod parallel;
 mod params;
 mod qibla;
 mod schedule;

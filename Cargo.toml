@@ -1,6 +1,6 @@
 [package]
 name = "rs-salah"
-version = "0.4.2"
+version = "0.4.3"
 edition = "2024"
 rust-version = "1.85"
 description = "Prayer times, qibla and related calculations built on jiff"
@@ -16,7 +16,9 @@ exclude = ["docs/", ".github/", "tests/*.proptest-regressions"]
 all-features = true
 
 [features]
+parallel = ["dep:rayon"]
 country-verification = ["dep:rs-boundaries"]
+hijri-mmap = ["hijri-pack", "dep:rs-mmap"]
 hijri-pack = ["dep:lz4_flex", "dep:crc32fast"]
 hijri-install = ["hijri-pack", "dep:tempfile", "dep:zstd", "dep:sha2"]
 hijri-live = ["hijri-install", "dep:ureq"]
@@ -27,6 +29,7 @@ path = "src/bin/hijri-pack.rs"
 required-features = ["hijri-install"]
 
 [dependencies]
+rayon = { version = "1.12", optional = true }
 rs-boundaries = { version = "0.4.0", default-features = false, optional = true }
 jiff = "1"
 lz4_flex = { version = "0.13.2", default-features = false, features = ["std", "safe-encode", "safe-decode"], optional = true }
@@ -36,13 +39,22 @@ zstd = { version = "0.14.5", default-features = false, optional = true }
 sha2 = { version = "0.10", optional = true }
 ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default"], optional = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rs-mmap = { version = "0.4.2", default-features = false, optional = true }
+
 [lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
 
 [dev-dependencies]
+tempfile = "3"
 rs-boundaries = { version = "0.4.0", default-features = false }
-rs-geoip = { version = "0.6.1", default-features = false, features = ["city"] }
+rs-geoip = { version = "0.6.2", default-features = false, features = ["city"] }
 proptest = "1.11.0"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[[bench]]
+name = "parallel"
+harness = false
+required-features = ["parallel"]

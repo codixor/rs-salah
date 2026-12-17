@@ -20,9 +20,47 @@ built on [`jiff`](https://crates.io/crates/jiff).
 
 ```toml
 [dependencies]
-rs-salah = "0.4.2"
+rs-salah = "0.4.3"
 jiff = "1"
 ```
+
+## Optional batch calculations and file access
+
+`parallel` enables Rayon for `parallel::prayer_times` and `parallel::forecasts`.
+Pass a slice of requests for one city or many. Each result keeps its input
+position, including a skipped civil date or failed forecast. Set the Ramadan
+flag per request. Fewer than eight requests run serially. Keep using `days`
+for a lazy schedule.
+
+```rust
+# #[cfg(feature = "parallel")]
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use jiff::{civil::date, tz::TimeZone};
+use rs_salah::{Coordinates, Method, Params, parallel};
+
+let dubai = Coordinates::new(25.2, 55.27)?;
+let zone = TimeZone::get("Asia/Dubai")?;
+let p = Params::new(Method::Mwl);
+let dates: Vec<_> = (1..=14).map(|d| (date(2026, 1, d), &dubai, &zone, &p)).collect();
+let results = parallel::prayer_times(&dates);
+assert_eq!(results.len(), 14);
+# Ok(())
+# }
+# #[cfg(not(feature = "parallel"))]
+# fn main() {}
+```
+
+Enable `hijri-mmap` separately on native targets with Rust 1.99 or newer.
+It enables `hijri-pack` and adds
+`HijriCalendar::from_pack_file("AE", "calendar/hijri.bin")`.
+The safe rs-mmap reader snapshots ordinary files up to 10 MiB. Only files
+the OS can prove immutable can be mapped directly. LZ4 decoding, CRC and
+record validation still run. The resulting calendar owns its records.
+Use a trusted installed binary, after decompressing any outer Zstandard layer.
+
+Both features are off by default. Run
+`cargo bench --features parallel --bench parallel` to compare 365 days of
+prayer and visibility calculations. Set `RAYON_NUM_THREADS` to cap workers.
 
 ## Example
 
@@ -175,7 +213,7 @@ See the [government and community source directory](https://github.com/codixor/r
 
 ### Offline Hijri database
 
-Download [the 0.4.2 database and checksums](https://github.com/codixor/rs-salah/releases/tag/v0.4.2).
+Download [the 0.4.3 database and checksums](https://github.com/codixor/rs-salah/releases/tag/v0.4.3).
 All 22 Arab League members have at least one record. Check [coverage by month and evidence type](https://github.com/codixor/rs-salah/blob/main/docs/hijri-sources.md#arab-league-coverage). The reviewed TSV remains the editable source. CI and version tags build a
 `hijri-calendar` workflow artifact containing `hijri.bin`, `hijri.bin.zst` and
 `SHA256SUMS`. The same builder accepts a trusted replacement TSV. Use a fresh
@@ -290,7 +328,7 @@ To refresh a calendar, validate a trusted TSV with from_tsv and rebuild the proj
 ## Prayer times from an IP address
 
 The `geoip_prayers` example uses
-the compact IPv4 and IPv6 city pack from `rs-geoip` 0.6.1. It passes the
+the compact IPv4 and IPv6 city pack from `rs-geoip` 0.6.2. It passes the
 approximate coordinates and IANA time zone from the pack to `PrayerTimes::compute`
 and calculates the date in that zone.
 
@@ -298,10 +336,10 @@ Download `ip-city-packed-paged.bin.zst` and verify it against `SHA256SUMS`.
 From the unpacked crate or repository root, use Rust 1.100 or newer to install
 the downloaded pack and run the example for
 the release's Dubai IPv4 and IPv6 samples. Both use the Muslim World League
-calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.6.1)
+calculation method (`mwl`). [Pack and checksums](https://github.com/codixor/rs-geoip/releases/tag/v0.6.2)
 
 ```sh
-cargo install rs-geoip --version '=0.6.1' --locked --features city-install,build --bin lookup_ip_city_pack_paged
+cargo install rs-geoip --version '=0.6.2' --locked --features city-install,build --bin lookup_ip_city_pack_paged
 lookup_ip_city_pack_paged --install-zst ip-city-packed-paged.bin.zst
 cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 1.178.20.0 mwl
 cargo run --locked --example geoip_prayers -- ip-city-packed-paged.bin 2001:67c:2040:: mwl
@@ -311,7 +349,7 @@ The installer removes the archive after a successful install. Both example runs
 read the installed `.bin` and print the same six times in `Asia/Dubai`.
 IPv4-mapped IPv6 clients use their IPv4 city record. For a flat pack, use `ip-city-packed.lz4` as the path and add `--flat`.
 The release pack uses [IP Geolocation by DB-IP](https://db-ip.com/) and [GeoNames](https://www.geonames.org/).
-See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.6.1/DATA-NOTICE.txt) for attribution.
+See its [data notice](https://github.com/codixor/rs-geoip/releases/download/v0.6.2/DATA-NOTICE.txt) for attribution.
 
 Pass `--zone Asia/Dubai` to override the pack. For a legacy pack or a city
 without a recognized zone, provide `--zone`. Add `--local` only when the device
