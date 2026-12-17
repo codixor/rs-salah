@@ -15,5 +15,5 @@ path = "../geoip_prayers/main.rs"
 [dependencies]
 jiff = "1"
 rs-boundaries = { version = "0.4.0", default-features = false }
-rs-geoip = { version = "0.6.2", default-features = false, features = ["city"] }
-rs-salah = { path = "../..", version = "0.4.3", features = ["hijri-pack"] }
+rs-geoip = { version = "0.6.3", default-features = false, features = ["city"] }
+rs-salah = { path = "../..", version = "0.4.4", features = ["hijri-pack"] }
