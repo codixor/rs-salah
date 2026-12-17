@@ -345,3 +345,34 @@ fn new_evidence_preserves_local_differences_and_planning_status() {
     assert_eq!(sa.eid(1448, Eid::Fitr).unwrap().gregorian, date(2027, 3, 9));
     assert!(sa.announced_eid(1448, Eid::Fitr).unwrap().is_none());
 }
+
+#[test]
+fn apia_skips_a_civil_label_only_at_sunset() {
+    let tz = TimeZone::get("Pacific/Apia").unwrap();
+    let coords = Coordinates::new(-13.83, -171.75).unwrap();
+    let c = HijriCalendar::tabular();
+    let mut params = Params::new(Method::Mwl);
+    params.rounding = Rounding::None;
+    let thursday = date(2011, 12, 29);
+    let skipped = date(2011, 12, 30);
+    let saturday = date(2011, 12, 31);
+    let expected = c.on(saturday).unwrap();
+    assert_eq!(c.evening_in(thursday, &tz).unwrap(), expected);
+    assert!(
+        matches!(c.evening_in(skipped,&tz),Err(CalendarError::Solar(rs_salah::Error::SkippedDate(d))) if d == skipped)
+    );
+    assert_eq!(c.evening(thursday).unwrap(), c.on(skipped).unwrap());
+    for instant in ["2011-12-30T09:59:59Z", "2011-12-30T10:00:00Z"] {
+        assert_eq!(
+            c.at(instant.parse().unwrap(), &coords, &tz).unwrap(),
+            expected
+        );
+    }
+    for (day, next) in [(thursday, saturday), (saturday, date(2012, 1, 1))] {
+        let times = PrayerTimes::compute(day, &coords, &tz, &params).unwrap();
+        let sunset = times.get(Prayer::Sunset).unwrap().timestamp();
+        let before = Timestamp::from_second(sunset.as_second() - 1).unwrap();
+        assert_eq!(c.at(before, &coords, &tz).unwrap(), c.on(day).unwrap());
+        assert_eq!(c.at(sunset, &coords, &tz).unwrap(), c.on(next).unwrap());
+    }
+}

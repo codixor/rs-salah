@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4
+
+- Keep the Hijri label continuous across skipped civil dates by using the next existing local daytime at sunset.
+- Add the zone-aware HijriCalendar::evening_in method and use it in the GeoIP prayer example. The zone-free evening method remains available.
+- Update the GeoIP example and test dependency to rs-geoip 0.6.3. The bundled Hijri data is unchanged.
+
 ## 0.4.3
 
 - Enable the optional `parallel` feature for ordered prayer schedules and Yallop and Odeh crescent forecasts across dates and cities.

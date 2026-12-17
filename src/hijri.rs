@@ -438,7 +438,17 @@ impl HijriCalendar {
         self.on(daytime)
     }
 
+    /// Return the label for the next existing local daytime after this evening.
+    /// A civil date skipped by the zone is rejected as input and skipped as
+    /// output. This computes a date label, not a sunset time. Use [Self::at]
+    /// for an instant, including in regions where the Sun may not set.
+    pub fn evening_in(&self, date: Date, tz: &TimeZone) -> Result<HijriDate<'_>, CalendarError> {
+        self.on(crate::times::evening_daytime(date, tz).map_err(CalendarError::Solar)?)
+    }
+
     /// Hijri date beginning at the sunset associated with this Gregorian day.
+    /// This zone-free convenience uses the next Gregorian date. Use
+    /// [Self::evening_in] when local civil dates can be skipped.
     /// For an evening-based Ramadan Isha rule, check this result's basis and
     /// pass its Ramadan flag to the prayer calculation.
     pub fn evening(&self, date: Date) -> Result<HijriDate<'_>, CalendarError> {

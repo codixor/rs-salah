@@ -109,14 +109,7 @@ impl PrayerTimes {
         );
         let noon = local_noon(date, tz)?;
         let day = SolarDays::at(date, coords.latitude(), coords.longitude())?.at_noon(noon)?;
-        let mut following = date;
-        let next_noon = loop {
-            following = following.tomorrow().map_err(|_| Error::UnsupportedDate)?;
-            match local_noon(following, tz) {
-                Err(Error::SkippedDate(_)) => continue,
-                result => break result?,
-            }
-        };
+        let (_, next_noon) = adjacent_day(date, tz, true)?;
         let next = day
             .following()?
             .at_noon(next_noon)?
@@ -644,12 +637,34 @@ pub(crate) fn hijri_daytime(
         .prev_sunset
         .is_ok_and(|prev| now < prev.round() as i64)
     {
-        return d.yesterday().map(Some).map_err(|_| Error::UnsupportedDate);
+        return adjacent_day(d, tz, false).map(|(day, _)| Some(day));
     }
     if now >= sunset.round() as i64 {
-        return d.tomorrow().map(Some).map_err(|_| Error::UnsupportedDate);
+        return adjacent_day(d, tz, true).map(|(day, _)| Some(day));
     }
     Ok(Some(d))
+}
+
+// A date-line change can remove an entire civil day. Prayer calculations
+// and Hijri sunset labels must agree on the next actual daytime.
+fn adjacent_day(mut date: Date, tz: &TimeZone, forward: bool) -> Result<(Date, Timestamp), Error> {
+    loop {
+        date = if forward {
+            date.tomorrow()
+        } else {
+            date.yesterday()
+        }
+        .map_err(|_| Error::UnsupportedDate)?;
+        match local_noon(date, tz) {
+            Err(Error::SkippedDate(_)) => continue,
+            result => return Ok((date, result?)),
+        }
+    }
+}
+
+pub(crate) fn evening_daytime(date: Date, tz: &TimeZone) -> Result<Date, Error> {
+    local_noon(date, tz)?;
+    adjacent_day(date, tz, true).map(|(next, _)| next)
 }
 
 /// A local-noon anchor on this civil date. Some time zones jump across

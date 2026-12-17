@@ -778,15 +778,16 @@ dependencies = [
 
 [[package]]
 name = "rs-geoip"
-version = "0.6.2"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4c1f35a02244ca06d8f9cdb5272d515707194ef8eadd50284d8cbd616f19c67"
+checksum = "d5db9993277017cdab27eb66933c4539f36b1db823271b85e397df664fd7acc8"
 dependencies = [
  "bytemuck",
  "flate2",
  "indexmap",
  "lru",
  "lz4_flex 0.13.2",
+ "once_cell",
  "parking_lot",
  "rkyv",
  "rs-mmap",
@@ -798,11 +799,12 @@ dependencies = [
 
 [[package]]
 name = "rs-mmap"
-version = "0.4.0"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "330bdbfd01c22aecc5cdd5950e025d5e0eb69491350b1fdcbfbd06dcf9035565"
+checksum = "e1d9dcf7622bb1c2ee4b2a65c15877821493da61b5fa42e2b13fddcbf88118d4"
 dependencies = [
  "bytemuck",
+ "libc",
  "memmap2",
  "thiserror",
  "windows-sys",
@@ -811,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "rs-salah"
-version = "0.4.3"
+version = "0.4.4"
 dependencies = [
  "crc32fast",
  "jiff",
