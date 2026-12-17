@@ -23,7 +23,10 @@ pub use live::{LiveCalendar, RefreshStatus};
 
 const MAGIC: &[u8; 8] = b"RSHJ\0\x01\0\0";
 const MAX_RAW: usize = 8 * 1024 * 1024;
-#[cfg(feature = "hijri-install")]
+#[cfg(any(
+    feature = "hijri-install",
+    all(feature = "hijri-mmap", not(target_arch = "wasm32"))
+))]
 const MAX_FILE: usize = 10 * 1024 * 1024;
 
 fn put_string(buf: &mut Vec<u8>, s: &str) -> Result<(), CalendarError> {
@@ -121,6 +124,34 @@ pub(super) fn decode(mut bytes: &[u8]) -> Result<Records, CalendarError> {
 }
 
 impl HijriCalendar {
+    /// Open an installed binary pack with the safe read-only rs-mmap API.
+    /// Ordinary files use a bounded snapshot. All bytes are validated by
+    /// [Self::from_pack] and the returned calendar owns the decoded records.
+    /// Authenticate the file separately before opening it.
+    ///
+    /// File errors retain their I/O kind. Invalid data and unknown authorities
+    /// return an InvalidData error containing the original [CalendarError].
+    #[cfg(all(feature = "hijri-mmap", not(target_arch = "wasm32")))]
+    pub fn from_pack_file(
+        authority: &str,
+        path: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<Self> {
+        use std::io::{Error, ErrorKind::InvalidData};
+        let bytes = rs_mmap::MmapOptions::new()
+            .path(path)
+            .max_snapshot(MAX_FILE)
+            .open()
+            .map_err(|e| match e {
+                rs_mmap::MmapError::Io(io) => io,
+                other => Error::new(InvalidData, other),
+            })?;
+        // The snapshot limit does not apply to OS-verified immutable mappings.
+        if bytes.len() > MAX_FILE {
+            return Err(Error::new(InvalidData, InvalidPack));
+        }
+        Self::from_pack(authority, bytes.as_slice()).map_err(|e| Error::new(InvalidData, e))
+    }
+
     /// Load a trusted installed pack. All records are checked before selecting
     /// the authority. CRC detects accidental damage. Authenticate updates separately.
     pub fn from_pack(authority: &str, bytes: &[u8]) -> Result<Self, CalendarError> {

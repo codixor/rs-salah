@@ -24,6 +24,44 @@ rs-salah = "0.4.2"
 jiff = "1"
 ```
 
+## Optional batch calculations and file access
+
+`parallel` enables Rayon for `parallel::prayer_times` and `parallel::forecasts`.
+Pass a slice of requests for one city or many. Each result keeps its input
+position, including a skipped civil date or failed forecast. Set the Ramadan
+flag per request. Fewer than eight requests run serially. Keep using `days`
+for a lazy schedule.
+
+```rust
+# #[cfg(feature = "parallel")]
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use jiff::{civil::date, tz::TimeZone};
+use rs_salah::{Coordinates, Method, Params, parallel};
+
+let dubai = Coordinates::new(25.2, 55.27)?;
+let zone = TimeZone::get("Asia/Dubai")?;
+let p = Params::new(Method::Mwl);
+let dates: Vec<_> = (1..=14).map(|d| (date(2026, 1, d), &dubai, &zone, &p)).collect();
+let results = parallel::prayer_times(&dates);
+assert_eq!(results.len(), 14);
+# Ok(())
+# }
+# #[cfg(not(feature = "parallel"))]
+# fn main() {}
+```
+
+Enable `hijri-mmap` separately on native targets with Rust 1.99 or newer.
+It enables `hijri-pack` and adds
+`HijriCalendar::from_pack_file("AE", "calendar/hijri.bin")`.
+The safe rs-mmap reader snapshots ordinary files up to 10 MiB. Only files
+the OS can prove immutable can be mapped directly. LZ4 decoding, CRC and
+record validation still run. The resulting calendar owns its records.
+Use a trusted installed binary, after decompressing any outer Zstandard layer.
+
+Both features are off by default. Run
+`cargo bench --features parallel --bench parallel` to compare 365 days of
+prayer and visibility calculations. Set `RAYON_NUM_THREADS` to cap workers.
+
 ## Example
 
 ```rust,no_run

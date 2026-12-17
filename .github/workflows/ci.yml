@@ -53,6 +53,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - run: cargo test --locked
+      - run: cargo test --locked --features parallel --test parallel
+      - run: cargo test --locked --features hijri-mmap --test hijri_pack
       - run: cargo test --locked --all-features
       - run: cargo test --locked --all-features --example geoip_prayers
       - run: cargo run --locked --features hijri-install --bin hijri-pack -- build data/hijri.tsv target/calendar
